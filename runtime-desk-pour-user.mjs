@@ -134,6 +134,7 @@ function stripDeskRules(src) {
   text = text.replace(/^var _desk_[^\n]*\n?/gm, "");
   text = text.replace(/function __deskVavY[\s\S]*?function __deskVavPushFan[\s\S]*?\n\}/g, "");
   text = text.replace(/function __deskSunUtcH[\s\S]*?\n\}/g, "");
+  text = text.replace(/function __deskAstroStep_[\s\S]*?\n\}\nsetInterval\([^\n]+\n?/g, "");
   text = text.replace(/\(function \(\) \{\n {2}if \(typeof global === 'undefined'\) return;\n[\s\S]*?\}\)\(\);\n?/g, "");
   const re = /defineRule\s*\(\s*['"]desk_sol_[^'"]+['"][\s\S]*?(?=defineRule\s*\(|$)/g;
   return text.replace(re, "").replace(/\n{3,}/g, "\n\n").trim();

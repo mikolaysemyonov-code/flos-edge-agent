@@ -26,6 +26,7 @@ import {
 } from "./runtime-control-plane-http.mjs";
 import { setRuntimeClockSetter, setRuntimeMqttScanHandler, setRuntimeRootSetter } from "./runtime-desk-http.mjs";
 import { bindDeskHaMirror, onDeskHaBusTraffic, onDeskHaCoverCommand, onDeskHaDaliCommand, onDeskHaDiscovery, resumeDeskHaBridgeFromDisk } from "./runtime-desk-ha-bridge.mjs";
+import { startDeskAstroLoop } from "./runtime-desk-pour-astro.mjs";
 import { bindDeskEclerPublish, onDeskEclerCommand } from "./runtime-desk-ecler-rpc.mjs";
 import { isMarkShieldDiscoverableDeviceKey } from "./lib/mark-shield-discoverable-device.mjs";
 import { countOfflineDevices } from "./runtime-desk-shelves.mjs";
@@ -37,7 +38,7 @@ import {
 } from "./wb-rules-journal-incidents.mjs";
 
 /** Одна строка в heartbeat и snapshot — иначе UI врёт версией. */
-const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-371";
+const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-372";
 
 /** Prefer `FLOS_*` (FL OS); fall back to legacy `REACTOR_*` for existing deployments. */
 function env(primary, legacy) {
@@ -3543,6 +3544,11 @@ async function main() {
       if (!c || mqttMirrorState.connected !== true) return;
       c.publish(String(topic), String(payload ?? ""), { qos: 0, retain: retain === true });
     },
+  });
+  startDeskAstroLoop((topic, payload, retain) => {
+    const c = mqttMirrorState.client;
+    if (!c || mqttMirrorState.connected !== true) return;
+    c.publish(String(topic), String(payload ?? ""), { qos: 0, retain: retain === true });
   });
   startMqttBusMirror().catch((err) => console.warn("[flos-edge-agent] mqtt mirror failed:", err?.message ?? err));
   setTimeout(() => {
