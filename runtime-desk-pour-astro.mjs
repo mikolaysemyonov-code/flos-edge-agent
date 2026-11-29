@@ -102,8 +102,8 @@ export function emitDeskAstroHelper() {
 }
 
 /**
- * setTimeout-колбэк в wb-rules с preventsyield: и publish, и dev[]= там падают (lib.js:253).
- * Пишем dev только в then правила по timers.*.firing; cron лишь startTimer.
+ * Один native setValue на then, статичные ключи. Без setTimeout/publish/startTimer/dev[j].
+ * Иначе lib.js:253 preventsyield (обёртка then + второй native).
  */
 function jsCellVal(raw, switchLike) {
   const s = String(raw || "").trim();
@@ -133,15 +133,30 @@ function lineToDevJob(line) {
   };
 }
 
-function jobsLiteral(targets, pct) {
-  const jobs = targets.flatMap((t) =>
+function jobsFor(targets, pct) {
+  return targets.flatMap((t) =>
     wbActuatorSetLines(pathOf(t), pct, "astro", 55).map(lineToDevJob).filter(Boolean),
   );
-  return jobs.map((j) => "[" + esc(j.device) + ", " + esc(j.control) + ", " + j.value + "]").join(", ");
 }
 
-function fireQueue(q, timer, lit) {
-  return [`        ${q} = [${lit}];`, `        startTimer(${esc(timer)}, 50);`].join("\n");
+function uniqueJobs(jobs) {
+  const seen = new Set();
+  const out = [];
+  for (const j of jobs) {
+    const k = j.device + "\0" + j.control;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(j);
+  }
+  return out;
+}
+
+function flagId(safe, job) {
+  return "_aw_" + safe + "_" + String(job.device + "_" + job.control).replace(/[^a-zA-Z0-9_]/g, "_");
+}
+
+function assignFlags(safe, jobs) {
+  return jobs.map((j) => `        ${flagId(safe, j)} = ${j.value};`).join("\n");
 }
 
 function nightLoads(sol, targets) {
@@ -170,30 +185,27 @@ export function emitDeskAstro(sol) {
   const onS = "_desk_astro_on_" + safe;
   const offS = "_desk_astro_off_" + safe;
   const nS = "_desk_astro_n_" + safe;
-  const q = "_desk_astro_q_" + safe;
-  const timer = "d_ak_" + safe;
-  const tickId = id + "_tick";
-  const onJobs = jobsLiteral(targets, fallback);
-  const offJobs = jobsLiteral(targets, 0);
-  const nightJobs = night.length ? jobsLiteral(night, 0) : "";
-  const lines = [
-    `var ${onS} = "";`,
-    `var ${offS} = "";`,
-    `var ${q} = [];`,
-  ];
-  if (nightJobs) lines.push(`var ${nS} = "";`);
+  const onJobs = jobsFor(targets, fallback);
+  const offJobs = jobsFor(targets, 0);
+  const nightJobList = night.length ? jobsFor(night, 0) : [];
+  const allJobs = uniqueJobs(onJobs.concat(offJobs, nightJobList));
+  const lines = [`var ${onS} = "";`, `var ${offS} = "";`];
+  if (nightJobList.length) lines.push(`var ${nS} = "";`);
+  for (const j of allJobs) lines.push(`var ${flagId(safe, j)} = null;`);
+  for (const j of allJobs) {
+    const f = flagId(safe, j);
+    const rid = id + "_" + String(j.device + "_" + j.control).replace(/[^a-zA-Z0-9_]/g, "_");
+    lines.push(
+      `defineRule(${esc(rid)}, {`,
+      `  when: function () { return ${f} !== null; },`,
+      "  then: function () {",
+      `    dev[${esc(j.device)}][${esc(j.control)}] = ${f};`,
+      `    ${f} = null;`,
+      "  }",
+      "});",
+    );
+  }
   lines.push(
-    `defineRule(${esc(tickId)}, {`,
-    "  when: function () {",
-    `    return timers.${timer}.firing;`,
-    "  },",
-    "  then: function () {",
-    `    if (!${q}.length) return;`,
-    `    var j = ${q}.shift();`,
-    "    dev[j[0]][j[1]] = j[2];",
-    `    if (${q}.length) startTimer(${esc(timer)}, 50);`,
-    "  }",
-    "});",
     `defineRule(${esc(id)}, {`,
     `  cron: "* * * * *",`,
     "  then: function () {",
@@ -212,20 +224,20 @@ export function emitDeskAstro(sol) {
     "    if (nowMin >= onMin) {",
     `      if (${onS} !== day) {`,
     `        ${onS} = day;`,
-    fireQueue(q, timer, onJobs),
+        assignFlags(safe, onJobs),
     "      }",
     "    } else if (nowMin >= offMin) {",
     `      if (${offS} !== day) {`,
     `        ${offS} = day;`,
-    fireQueue(q, timer, offJobs),
+    assignFlags(safe, offJobs),
     "      }",
   );
-  if (nightJobs) {
+  if (nightJobList.length) {
     lines.push(
       `    } else if (nowMin >= ${nightMin}) {`,
       `      if (${nS} !== day) {`,
       `        ${nS} = day;`,
-      fireQueue(q, timer, nightJobs),
+      assignFlags(safe, nightJobList),
       "      }",
     );
   }
