@@ -102,8 +102,8 @@ export function emitDeskAstroHelper() {
 }
 
 /**
- * Один native setValue на then, статичные ключи. Без setTimeout/publish/startTimer/dev[j].
- * Иначе lib.js:253 preventsyield (обёртка then + второй native).
+ * 17 when сразу = 17 then в одном тике движка = preventsyield.
+ * Один startTicker, в then одна статическая запись, firing только на импульсе.
  */
 function jsCellVal(raw, switchLike) {
   const s = String(raw || "").trim();
@@ -139,24 +139,13 @@ function jobsFor(targets, pct) {
   );
 }
 
-function uniqueJobs(jobs) {
-  const seen = new Set();
-  const out = [];
-  for (const j of jobs) {
-    const k = j.device + "\0" + j.control;
-    if (seen.has(k)) continue;
-    seen.add(k);
-    out.push(j);
-  }
-  return out;
-}
-
-function flagId(safe, job) {
-  return "_aw_" + safe + "_" + String(job.device + "_" + job.control).replace(/[^a-zA-Z0-9_]/g, "_");
-}
-
-function assignFlags(safe, jobs) {
-  return jobs.map((j) => `        ${flagId(safe, j)} = ${j.value};`).join("\n");
+function stepBranch(jobs, kind, iVar) {
+  if (!jobs.length) return "";
+  const body = jobs.map((j, n) => {
+    const cond = n === 0 ? `if (${iVar} === 0)` : `else if (${iVar} === ${n})`;
+    return `        ${cond} dev[${esc(j.device)}][${esc(j.control)}] = ${j.value};`;
+  });
+  return ["      if (" + kind + ") {", ...body, "      }"].join("\n");
 }
 
 function nightLoads(sol, targets) {
@@ -185,27 +174,42 @@ export function emitDeskAstro(sol) {
   const onS = "_desk_astro_on_" + safe;
   const offS = "_desk_astro_off_" + safe;
   const nS = "_desk_astro_n_" + safe;
+  const iVar = "_desk_astro_i_" + safe;
+  const kVar = "_desk_astro_k_" + safe;
+  const timer = "d_ak_" + safe;
   const onJobs = jobsFor(targets, fallback);
   const offJobs = jobsFor(targets, 0);
   const nightJobList = night.length ? jobsFor(night, 0) : [];
-  const allJobs = uniqueJobs(onJobs.concat(offJobs, nightJobList));
-  const lines = [`var ${onS} = "";`, `var ${offS} = "";`];
+  const stepThen = [
+    stepBranch(onJobs, kVar + " === 0", iVar),
+    stepBranch(offJobs, kVar + " === 1", iVar),
+    nightJobList.length ? stepBranch(nightJobList, kVar + " === 2", iVar) : "",
+    `      ${iVar} = ${iVar} + 1;`,
+    `      if (${kVar} === 0 && ${iVar} >= ${onJobs.length}) ${iVar} = -1;`,
+    `      else if (${kVar} === 1 && ${iVar} >= ${offJobs.length}) ${iVar} = -1;`,
+    nightJobList.length
+      ? `      else if (${kVar} === 2 && ${iVar} >= ${nightJobList.length}) ${iVar} = -1;`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const lines = [
+    `var ${onS} = "";`,
+    `var ${offS} = "";`,
+    `var ${iVar} = -1;`,
+    `var ${kVar} = 0;`,
+    `startTicker(${esc(timer)}, 120);`,
+  ];
   if (nightJobList.length) lines.push(`var ${nS} = "";`);
-  for (const j of allJobs) lines.push(`var ${flagId(safe, j)} = null;`);
-  for (const j of allJobs) {
-    const f = flagId(safe, j);
-    const rid = id + "_" + String(j.device + "_" + j.control).replace(/[^a-zA-Z0-9_]/g, "_");
-    lines.push(
-      `defineRule(${esc(rid)}, {`,
-      `  when: function () { return ${f} !== null; },`,
-      "  then: function () {",
-      `    dev[${esc(j.device)}][${esc(j.control)}] = ${f};`,
-      `    ${f} = null;`,
-      "  }",
-      "});",
-    );
-  }
   lines.push(
+    `defineRule(${esc(id + "_step")}, {`,
+    "  when: function () {",
+    `    return ${iVar} >= 0 && timers.${timer}.firing;`,
+    "  },",
+    "  then: function () {",
+    stepThen,
+    "  }",
+    "});",
     `defineRule(${esc(id)}, {`,
     `  cron: "* * * * *",`,
     "  then: function () {",
@@ -224,12 +228,14 @@ export function emitDeskAstro(sol) {
     "    if (nowMin >= onMin) {",
     `      if (${onS} !== day) {`,
     `        ${onS} = day;`,
-        assignFlags(safe, onJobs),
+        `        ${kVar} = 0;`,
+        `        ${iVar} = 0;`,
     "      }",
     "    } else if (nowMin >= offMin) {",
     `      if (${offS} !== day) {`,
     `        ${offS} = day;`,
-    assignFlags(safe, offJobs),
+        `        ${kVar} = 1;`,
+        `        ${iVar} = 0;`,
     "      }",
   );
   if (nightJobList.length) {
@@ -237,7 +243,8 @@ export function emitDeskAstro(sol) {
       `    } else if (nowMin >= ${nightMin}) {`,
       `      if (${nS} !== day) {`,
       `        ${nS} = day;`,
-      assignFlags(safe, nightJobList),
+        `        ${kVar} = 2;`,
+        `        ${iVar} = 0;`,
       "      }",
     );
   }
