@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# На щите: flos update  (скачать main) · flos upgrade  (пересобрать контейнер).
+set -euo pipefail
+
+AGENT_DIR="${FLOS_AGENT_DIR:-/opt/flos/flos-edge-agent}"
+SLUG="${FLOS_EDGE_AGENT_GITHUB_SLUG:-mikolaysemyonov-code/flos-edge-agent}"
+REF="${FLOS_GIT_REF:-main}"
+RAW="https://raw.githubusercontent.com/${SLUG}/${REF}/install.sh"
+cmd="${1:-}"
+shift || true
+
+run_remote() {
+  curl -fsSL "$RAW" | bash -s -- "$@"
+}
+
+run_local() {
+  if [[ -x "$AGENT_DIR/install.sh" ]]; then
+    bash "$AGENT_DIR/install.sh" "$@"
+  else
+    run_remote "$@"
+  fi
+}
+
+case "$cmd" in
+  update)
+    echo "[flos] update: качаю $REF…"
+    run_remote --fetch-only "$@"
+    echo "[flos] файлы на диске. Дальше: flos upgrade"
+    ;;
+  upgrade)
+    echo "[flos] upgrade: собираю контейнер с файлов на диске…"
+    if [[ -x "$AGENT_DIR/install.sh" || -f "$AGENT_DIR/install.sh" ]]; then
+      bash "$AGENT_DIR/install.sh" --apply-only "$@"
+    else
+      run_remote --upgrade-only "$@"
+    fi
+    ;;
+  -h|--help|help|"")
+    echo "flos update    скачать свежий агент с GitHub (main), контейнер не трогать"
+    echo "flos upgrade   пересобрать контейнер (креды из /mnt/data/flos-edge/.env)"
+    echo "Это не apt: отдельного репозитория Debian нет, команда ставится вместе с агентом."
+    ;;
+  *)
+    echo "flos: неизвестно «$cmd». flos update | flos upgrade" >&2
+    exit 1
+    ;;
+esac

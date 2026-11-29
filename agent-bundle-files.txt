@@ -56,3 +56,4 @@ wb-rules-journal-incidents.mjs
 lib/mark-shield-discoverable-device.mjs
 docker-compose.yml
 install.sh
+flos

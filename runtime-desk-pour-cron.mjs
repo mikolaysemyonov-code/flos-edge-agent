@@ -69,9 +69,7 @@ function emitSet(sol, cron, pct) {
     `defineRule(${esc(id)}, {`,
     `  cron: ${esc(cron)},`,
     "  then: function () {",
-    "    try {",
     sets,
-    "    } catch (e) { if (typeof wbRuleGuardCatch === 'function') wbRuleGuardCatch(" + esc(id) + ", e); }",
     "  }",
     "});",
   ].join("\n");
@@ -91,9 +89,7 @@ function emitCurtainCron(sol, cron, kind) {
     `defineRule(${esc(id)}, {`,
     `  cron: ${esc(cron)},`,
     "  then: function () {",
-    "    try {",
     lines.join("\n"),
-    "    } catch (e) { if (typeof wbRuleGuardCatch === 'function') wbRuleGuardCatch(" + esc(id) + ", e); }",
     "  }",
     "});",
   ].join("\n");

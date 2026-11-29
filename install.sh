@@ -22,6 +22,8 @@ AGENT_DIR="$DEFAULT_AGENT_DIR"
 DATA_DIR="$DEFAULT_DATA_DIR"
 DO_CLONE=false
 UPGRADE_ONLY=false
+FETCH_ONLY=false
+APPLY_ONLY=false
 DO_FRESH=false
 DO_UNINSTALL=false
 CLOUD_URL="${FLOS_CLOUD_BASE_URL:-}"
@@ -42,6 +44,8 @@ usage() {
   echo "  --fresh         чистая установка: каталоги + сброс state/agent.state.json"
   echo "  --uninstall     остановить контейнер и удалить данные агента (для установки заново)"
   echo "  --upgrade-only  обновление без нового enrollment token (креды из \$DATA_DIR/.env)"
+  echo "  --fetch-only    только скачать файлы (flos update), контейнер не трогать"
+  echo "  --apply-only    собрать контейнер с файлов на диске (flos upgrade)"
 }
 
 while [[ $# -gt 0 ]]; do
@@ -50,6 +54,7 @@ while [[ $# -gt 0 ]]; do
     --fresh) DO_FRESH=true; shift ;;
     --uninstall) DO_UNINSTALL=true; shift ;;
     --upgrade-only) UPGRADE_ONLY=true; shift ;;
+    --fetch-only) FETCH_ONLY=true; UPGRADE_ONLY=true; shift ;;
     --git-ref) GIT_REF="${2:-}"; shift 2 ;;
     --agent-dir) AGENT_DIR="${2:-}"; shift 2 ;;
     --data-dir) DATA_DIR="${2:-}"; shift 2 ;;
@@ -72,19 +77,21 @@ if ! command -v curl >/dev/null 2>&1; then
   echo "[flos-edge-agent] нужен curl" >&2
   exit 1
 fi
-echo "[flos-edge-agent] проверяю docker…" >&2
-if ! command -v docker >/dev/null 2>&1; then
-  echo "[flos-edge-agent] docker не найден — установите Docker на WB и повторите." >&2
-  exit 1
-fi
-# compose version на WB иногда долго отвечает — таймаут, не вечный hang.
-if ! timeout 20 docker compose version >/dev/null 2>&1; then
-  if ! docker compose version >/dev/null 2>&1; then
-    echo "[flos-edge-agent] нужен docker compose plugin." >&2
+if [[ "$FETCH_ONLY" != "true" ]]; then
+  echo "[flos-edge-agent] проверяю docker…" >&2
+  if ! command -v docker >/dev/null 2>&1; then
+    echo "[flos-edge-agent] docker не найден — установите Docker на WB и повторите." >&2
     exit 1
   fi
+  # compose version на WB иногда долго отвечает — таймаут, не вечный hang.
+  if ! timeout 20 docker compose version >/dev/null 2>&1; then
+    if ! docker compose version >/dev/null 2>&1; then
+      echo "[flos-edge-agent] нужен docker compose plugin." >&2
+      exit 1
+    fi
+  fi
+  echo "[flos-edge-agent] docker ok" >&2
 fi
-echo "[flos-edge-agent] docker ok" >&2
 
 if [[ "$DO_UNINSTALL" == "true" ]]; then
   echo "[flos-edge-agent] удаляю контейнер и локальные данные агента ($DATA_DIR)…"
@@ -247,8 +254,24 @@ assert_field_image_complete() {
   fi
 }
 
+install_flos_cli() {
+  if [[ -s "$AGENT_DIR/flos" ]]; then
+    mkdir -p /usr/local/bin
+    cp "$AGENT_DIR/flos" /usr/local/bin/flos
+    chmod 755 /usr/local/bin/flos
+    echo "[flos-edge-agent] команда: flos update · flos upgrade"
+  fi
+}
+
 ensure_agent_files
 assert_field_image_complete
+install_flos_cli
+
+if [[ "$FETCH_ONLY" == "true" ]]; then
+  echo "[flos-edge-agent] --fetch-only: файлы в $AGENT_DIR, контейнер не трогаю"
+  echo "Дальше на щите: flos upgrade"
+  exit 0
+fi
 
 if [[ ! -f "$AGENT_DIR/docker-compose.yml" ]]; then
   echo "[flos-edge-agent] не найден docker-compose.yml в $AGENT_DIR" >&2
@@ -367,6 +390,7 @@ echo "Стол пуска: http://127.0.0.1:18081/  (с Mac в той же се�
 echo "Облако шину не снимает — пуск в этом браузере."
 echo "Если «агент не зарегистрирован»: docker logs --tail 50 flos-edge-agent | grep -E 'enroll|fetch'"
 echo "Обновление:"
-echo "  curl -fsSL $RAW/install.sh | bash -s -- --upgrade-only (креды из $DATA_DIR/.env)"
+echo "  flos update && flos upgrade"
+echo "  или: curl -fsSL $RAW/install.sh | bash -s -- --upgrade-only"
 echo "Удаление (переустановка):"
 echo "  curl -fsSL $RAW/install.sh | bash -s -- --uninstall"
