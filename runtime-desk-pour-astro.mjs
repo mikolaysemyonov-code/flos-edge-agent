@@ -102,40 +102,46 @@ export function emitDeskAstroHelper() {
 }
 
 /**
- * lib.js: setValue на dev[][] yield'ит (MQTT). then() обёрнут — 17 записей = preventsyield.
- * publish qos0 из setTimeout: один native на колбэк, стек then() пустой.
+ * Контролы только через dev (не publish /on). then() не пишет шину.
+ * Один setValue на тик таймера, 50 мс — иначе preventsyield в lib.js:253.
  */
-function lineToMqttJob(line) {
+function jsCellVal(raw, switchLike) {
+  const s = String(raw || "").trim();
+  if (s === "true" || s === "false") return s;
+  if (switchLike) return Number(s) > 0 ? "true" : "false";
+  const n = Number(s);
+  return Number.isFinite(n) ? String(n) : "false";
+}
+
+function lineToDevJob(line) {
   const virt = /^dev\["form_logic_os"\]\[("(?:\\.|[^"\\])*")\] = (.+);$/.exec(line);
   if (virt) {
     const cell = JSON.parse(virt[1]);
     const expr = virt[2].trim();
-    const payload = expr === "true" ? "1" : expr === "false" ? "0" : String(expr);
-    return { topic: "/devices/form_logic_os/controls/" + cell + "/on", payload };
+    const switchLike = expr === "true" || expr === "false";
+    return { device: "form_logic_os", control: cell, value: jsCellVal(expr, switchLike) };
   }
   const act = /^wbActuatorSet\("([^"]+)",\s*([^,]+),/.exec(line);
   if (!act) return null;
   const cell = act[1];
   const slash = cell.indexOf("/");
   if (slash <= 0) return null;
-  const raw = act[2].trim();
-  const isK = /\/K\d+$/i.test(cell);
-  const payload = isK ? (raw === "true" || Number(raw) > 0 ? "1" : "0") : String(raw);
   return {
-    topic: "/devices/" + cell.slice(0, slash) + "/controls/" + cell.slice(slash + 1) + "/on",
-    payload,
+    device: cell.slice(0, slash),
+    control: cell.slice(slash + 1),
+    value: jsCellVal(act[2], /\/K\d+$/i.test(cell)),
   };
 }
 
 function jobsLiteral(targets, pct) {
   const jobs = targets.flatMap((t) =>
-    wbActuatorSetLines(pathOf(t), pct, "astro", 55).map(lineToMqttJob).filter(Boolean),
+    wbActuatorSetLines(pathOf(t), pct, "astro", 55).map(lineToDevJob).filter(Boolean),
   );
-  return jobs.map((j) => "[" + esc(j.topic) + ", " + esc(j.payload) + "]").join(", ");
+  return jobs.map((j) => "[" + esc(j.device) + ", " + esc(j.control) + ", " + j.value + "]").join(", ");
 }
 
 function fireQueue(q, kick, lit) {
-  return [`        ${q} = [${lit}];`, `        setTimeout(${kick}, 0);`].join("\n");
+  return [`        ${q} = [${lit}];`, `        setTimeout(${kick}, 50);`].join("\n");
 }
 
 function nightLoads(sol, targets) {
@@ -176,8 +182,8 @@ export function emitDeskAstro(sol) {
     `function ${kick}() {`,
     `  if (!${q}.length) return;`,
     `  var j = ${q}.shift();`,
-    "  publish(j[0], j[1], 0, false);",
-    `  if (${q}.length) setTimeout(${kick}, 0);`,
+    "  dev[j[0]][j[1]] = j[2];",
+    `  if (${q}.length) setTimeout(${kick}, 50);`,
     "}",
   ];
   if (nightJobs) lines.push(`var ${nS} = "";`);
