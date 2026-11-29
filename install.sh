@@ -44,8 +44,8 @@ usage() {
   echo "  --fresh         чистая установка: каталоги + сброс state/agent.state.json"
   echo "  --uninstall     остановить контейнер и удалить данные агента (для установки заново)"
   echo "  --upgrade-only  обновление без нового enrollment token (креды из \$DATA_DIR/.env)"
-  echo "  --fetch-only    только скачать файлы (flos update), контейнер не трогать"
-  echo "  --apply-only    собрать контейнер с файлов на диске (flos upgrade)"
+  echo "  --fetch-only    только скачать файлы, контейнер не трогать"
+  echo "  --apply-only    то же, что --upgrade-only (старый flos)"
 }
 
 while [[ $# -gt 0 ]]; do
@@ -53,7 +53,7 @@ while [[ $# -gt 0 ]]; do
     --clone) DO_CLONE=true; shift ;;
     --fresh) DO_FRESH=true; shift ;;
     --uninstall) DO_UNINSTALL=true; shift ;;
-    --upgrade-only) UPGRADE_ONLY=true; shift ;;
+    --upgrade-only|--apply-only) UPGRADE_ONLY=true; shift ;;
     --fetch-only) FETCH_ONLY=true; UPGRADE_ONLY=true; shift ;;
     --git-ref) GIT_REF="${2:-}"; shift 2 ;;
     --agent-dir) AGENT_DIR="${2:-}"; shift 2 ;;
@@ -389,8 +389,8 @@ echo
 echo "Стол пуска: http://127.0.0.1:18081/  (с Mac в той же сети: http://<ip-щита>:18081/)"
 echo "Облако шину не снимает — пуск в этом браузере."
 echo "Если «агент не зарегистрирован»: docker logs --tail 50 flos-edge-agent | grep -E 'enroll|fetch'"
-echo "Обновление:"
-echo "  flos update && flos upgrade"
+echo "Обновление агента (не прошивка WB, не wb-rules):"
+echo "  flos upgrade"
 echo "  или: curl -fsSL $RAW/install.sh | bash -s -- --upgrade-only"
 echo "Удаление (переустановка):"
 echo "  curl -fsSL $RAW/install.sh | bash -s -- --uninstall"
