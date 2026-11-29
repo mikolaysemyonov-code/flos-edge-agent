@@ -102,8 +102,11 @@ export function emitDeskAstroHelper() {
 }
 
 /**
- * 17 when сразу = 17 then в одном тике движка = preventsyield.
- * Один startTicker, в then одна статическая запись, firing только на импульсе.
+ * Баг: native setValue (dev[]=) yield'ит. Нельзя:
+ * — try/catch вокруг записи; 17 записей в одном then/when-проходе;
+ * — setTimeout/startTimer в том же колбэке, что и dev[]=;
+ * — when: function (обёртка lib.js try) на пачке правил.
+ * Рабочий эталон щита — климат: setInterval(step), в step одна запись, без try.
  */
 function jsCellVal(raw, switchLike) {
   const s = String(raw || "").trim();
@@ -143,9 +146,9 @@ function stepBranch(jobs, kind, iVar) {
   if (!jobs.length) return "";
   const body = jobs.map((j, n) => {
     const cond = n === 0 ? `if (${iVar} === 0)` : `else if (${iVar} === ${n})`;
-    return `        ${cond} dev[${esc(j.device)}][${esc(j.control)}] = ${j.value};`;
+    return `    ${cond} dev[${esc(j.device)}][${esc(j.control)}] = ${j.value};`;
   });
-  return ["      if (" + kind + ") {", ...body, "      }"].join("\n");
+  return ["  if (" + kind + ") {", ...body, "  }"].join("\n");
 }
 
 function nightLoads(sol, targets) {
@@ -176,40 +179,32 @@ export function emitDeskAstro(sol) {
   const nS = "_desk_astro_n_" + safe;
   const iVar = "_desk_astro_i_" + safe;
   const kVar = "_desk_astro_k_" + safe;
-  const timer = "d_ak_" + safe;
+  const stepFn = "__deskAstroStep_" + safe;
   const onJobs = jobsFor(targets, fallback);
   const offJobs = jobsFor(targets, 0);
   const nightJobList = night.length ? jobsFor(night, 0) : [];
-  const stepThen = [
-    stepBranch(onJobs, kVar + " === 0", iVar),
-    stepBranch(offJobs, kVar + " === 1", iVar),
-    nightJobList.length ? stepBranch(nightJobList, kVar + " === 2", iVar) : "",
-    `      ${iVar} = ${iVar} + 1;`,
-    `      if (${kVar} === 0 && ${iVar} >= ${onJobs.length}) ${iVar} = -1;`,
-    `      else if (${kVar} === 1 && ${iVar} >= ${offJobs.length}) ${iVar} = -1;`,
+  const stepBody = [
+    `  if (${iVar} < 0) return;`,
+    `  var i = ${iVar};`,
+    stepBranch(onJobs, kVar + " === 0", "i"),
+    stepBranch(offJobs, kVar + " === 1", "i"),
+    nightJobList.length ? stepBranch(nightJobList, kVar + " === 2", "i") : "",
+    `  ${iVar} = i + 1;`,
+    `  if (${kVar} === 0 && ${iVar} >= ${onJobs.length}) ${iVar} = -1;`,
+    `  else if (${kVar} === 1 && ${iVar} >= ${offJobs.length}) ${iVar} = -1;`,
     nightJobList.length
-      ? `      else if (${kVar} === 2 && ${iVar} >= ${nightJobList.length}) ${iVar} = -1;`
+      ? `  else if (${kVar} === 2 && ${iVar} >= ${nightJobList.length}) ${iVar} = -1;`
       : "",
   ]
     .filter(Boolean)
     .join("\n");
-  const lines = [
-    `var ${onS} = "";`,
-    `var ${offS} = "";`,
-    `var ${iVar} = -1;`,
-    `var ${kVar} = 0;`,
-    `startTicker(${esc(timer)}, 120);`,
-  ];
+  const lines = [`var ${onS} = "";`, `var ${offS} = "";`, `var ${iVar} = -1;`, `var ${kVar} = 0;`];
   if (nightJobList.length) lines.push(`var ${nS} = "";`);
   lines.push(
-    `defineRule(${esc(id + "_step")}, {`,
-    "  when: function () {",
-    `    return ${iVar} >= 0 && timers.${timer}.firing;`,
-    "  },",
-    "  then: function () {",
-    stepThen,
-    "  }",
-    "});",
+    `function ${stepFn}() {`,
+    stepBody,
+    "}",
+    `setInterval(${stepFn}, 150);`,
     `defineRule(${esc(id)}, {`,
     `  cron: "* * * * *",`,
     "  then: function () {",
