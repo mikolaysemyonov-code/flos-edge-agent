@@ -175,10 +175,15 @@ export function startDeskAstroLoop(publish) {
   setTimeout(go, 8_000);
 }
 
-/** Заливка только вычищает старый скрипт. Пишет реле агент по MQTT. */
+/** Метка на диске. defineRule нет: реле пишет агент по MQTT. */
 export function emitDeskAstro(sol) {
   if (!isDeskAstroSolution(sol)) return "";
   const targets = (sol.targets || []).filter((t) => pathOf(t));
   if (!targets.length) return "";
-  return "// astro: MQTT агента, не wb-rules (preventsyield)\n";
+  const id = String(sol.id || "").trim();
+  return (
+    "// astro в агенте, не defineRule (preventsyield на WB 8)\n" +
+    "// каждую минуту NOAA → MQTT /devices/…/controls/…/on\n" +
+    (id ? "// карточка " + id + "\n" : "")
+  );
 }

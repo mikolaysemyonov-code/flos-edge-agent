@@ -359,9 +359,13 @@ export function mergeDeskSolutionsIntoUser(userSrc, solutions, opts = {}) {
   const targets = list.filter((s) => onlyIds.includes(String(s.id)));
   let text = String(userSrc || "");
   for (const sol of targets) text = dropOwnerBlock(text, String(sol.id));
+  if (targets.some(isDeskAstroSolution)) {
+    text = dropOwnerBlock(text, "__astro");
+    text = text.replace(/function __deskSunUtcH[\s\S]*?\n\}/g, "");
+  }
   const chunks = chunksFor(targets, {
     helperVav: targets.some(isDeskVavSolution) && !text.includes("function __deskVavY"),
-    helperAstro: targets.some(isDeskAstroSolution) && !text.includes("function __deskSunUtcH"),
+    helperAstro: false,
   });
   let content = text.replace(/\n{3,}/g, "\n\n").trim();
   if (chunks.length) {
