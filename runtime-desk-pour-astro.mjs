@@ -101,10 +101,20 @@ export function emitDeskAstroHelper() {
   ].join("\n");
 }
 
-function setLines(targets, pct, id) {
-  return targets
-    .flatMap((t) => wbActuatorSetLines(pathOf(t), pct, id, 55).map((line) => "        " + line))
-    .join("\n");
+/** wb-rules: нельзя wbActuatorSet/try вокруг dev — preventsyield (lib.js:253). */
+function nativeWrite(path, pct) {
+  return wbActuatorSetLines(path, pct, "astro", 55).map((line) => {
+    const m = /^wbActuatorSet\("([^"]+)",\s*([^,]+),/.exec(line);
+    if (!m) return line;
+    const cell = m[1];
+    const slash = cell.indexOf("/");
+    if (slash <= 0) return line;
+    return `dev[${JSON.stringify(cell.slice(0, slash))}][${JSON.stringify(cell.slice(slash + 1))}] = ${m[2].trim()};`;
+  });
+}
+
+function setLines(targets, pct) {
+  return targets.flatMap((t) => nativeWrite(pathOf(t), pct).map((line) => "      " + line)).join("\n");
 }
 
 function nightLoads(sol, targets) {
@@ -134,10 +144,10 @@ export function emitDeskAstro(sol) {
   const offS = "_desk_astro_off_" + safe;
   const nS = "_desk_astro_n_" + safe;
   const onByLevel = targets
-    .flatMap((t) => wbActuatorSetLines(pathOf(t), clampPct(t.level, fallback), id, 55).map((line) => "        " + line))
+    .flatMap((t) => nativeWrite(pathOf(t), clampPct(t.level, fallback)).map((line) => "      " + line))
     .join("\n");
-  const offSets = setLines(targets, 0, id);
-  const nightSets = night.length ? setLines(night, 0, id) : "";
+  const offSets = setLines(targets, 0);
+  const nightSets = night.length ? setLines(night, 0) : "";
   const lines = [
     `var ${onS} = "";`,
     `var ${offS} = "";`,
@@ -162,12 +172,12 @@ export function emitDeskAstro(sol) {
     "    if (nowMin >= onMin) {",
     `      if (${onS} !== day) {`,
     `        ${onS} = day;`,
-    onByLevel.replace(/^        /gm, "      "),
+    onByLevel,
     "      }",
     "    } else if (nowMin >= offMin) {",
     `      if (${offS} !== day) {`,
     `        ${offS} = day;`,
-    offSets.replace(/^        /gm, "      "),
+    offSets,
     "      }",
   );
   if (nightSets) {
@@ -175,7 +185,7 @@ export function emitDeskAstro(sol) {
       `    } else if (nowMin >= ${nightMin}) {`,
       `      if (${nS} !== day) {`,
       `        ${nS} = day;`,
-      nightSets.replace(/^        /gm, "      "),
+      nightSets,
       "      }",
     );
   }
