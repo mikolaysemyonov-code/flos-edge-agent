@@ -77,6 +77,13 @@ function wrapMin(m) {
   return x;
 }
 
+export function deskMinClock(m) {
+  const x = wrapMin(m);
+  const h = Math.floor(x / 60);
+  const mm = x % 60;
+  return String(h).padStart(2, "0") + ":" + String(mm).padStart(2, "0");
+}
+
 function nightLoads(sol, targets) {
   const mode = String(sol?.params?.nightOff || "none").toLowerCase();
   const picked = (Array.isArray(sol?.nightTargets) ? sol.nightTargets : []).filter((t) => pathOf(t));
@@ -97,12 +104,17 @@ function sleep(ms) {
 
 async function fanOut(publish, targets, on) {
   const payload = on ? "1" : "0";
+  let n = 0;
+  let mqtt = 0;
   for (const t of targets) {
     const topic = mqttOnTopic(pathOf(t));
     if (!topic) continue;
-    publish(topic, payload, false);
+    n += 1;
+    const ok = publish(topic, payload, false);
+    if (ok !== false) mqtt += 1;
     await sleep(80);
   }
+  return { n, mqtt };
 }
 
 export function resetDeskAstroStamps() {
@@ -139,25 +151,60 @@ export async function runDeskAstroTick(publish, opts = {}) {
     const nightMin =
       Math.max(0, Math.min(23, Math.round(num(sol.params, "nightHh", 0)))) * 60 +
       Math.max(0, Math.min(59, Math.round(num(sol.params, "nightMm", 0))));
+    const sk = id + ":sched:" + day;
+    if (stamps.get(sk) !== day) {
+      stamps.set(sk, day);
+      console.log(
+        "[desk-astro] armed " +
+          id +
+          " n=" +
+          targets.length +
+          " on=" +
+          deskMinClock(onMin) +
+          " off=" +
+          deskMinClock(offMin) +
+          " now=" +
+          deskMinClock(nowMin),
+      );
+    }
+    const note = (kind, fan) => {
+      console.log(
+        "[desk-astro] " +
+          kind +
+          " " +
+          id +
+          " n=" +
+          fan.n +
+          " mqtt=" +
+          fan.mqtt +
+          " on=" +
+          deskMinClock(onMin) +
+          " off=" +
+          deskMinClock(offMin) +
+          " now=" +
+          deskMinClock(nowMin),
+      );
+      if (fan.n && !fan.mqtt) console.warn("[desk-astro] MQTT не подключен, реле не трогали");
+    };
     if (nowMin >= onMin) {
       const k = id + ":on:" + day;
       if (stamps.get(k) !== day) {
         stamps.set(k, day);
-        await fanOut(publish, targets, true);
+        note("on", await fanOut(publish, targets, true));
         fired.push("on");
       }
     } else if (nowMin >= offMin) {
       const k = id + ":off:" + day;
       if (stamps.get(k) !== day) {
         stamps.set(k, day);
-        await fanOut(publish, targets, false);
+        note("off", await fanOut(publish, targets, false));
         fired.push("off");
       }
     } else if (night.length && nowMin >= nightMin) {
       const k = id + ":n:" + day;
       if (stamps.get(k) !== day) {
         stamps.set(k, day);
-        await fanOut(publish, night, false);
+        note("night", await fanOut(publish, night, false));
         fired.push("night");
       }
     }
@@ -168,6 +215,7 @@ export async function runDeskAstroTick(publish, opts = {}) {
 export function startDeskAstroLoop(publish) {
   if (loopStarted || typeof publish !== "function") return;
   loopStarted = true;
+  console.log("[desk-astro] loop start");
   const go = () => {
     runDeskAstroTick(publish).catch((e) => console.warn("[desk-astro]", e?.message || e));
   };

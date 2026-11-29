@@ -38,7 +38,7 @@ import {
 } from "./wb-rules-journal-incidents.mjs";
 
 /** Одна строка в heartbeat и snapshot — иначе UI врёт версией. */
-const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-373";
+const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-374";
 
 /** Prefer `FLOS_*` (FL OS); fall back to legacy `REACTOR_*` for existing deployments. */
 function env(primary, legacy) {
@@ -3541,14 +3541,16 @@ async function main() {
     topicCount: () => mqttMirrorState.entriesByPath.size,
     publish(topic, payload, retain) {
       const c = mqttMirrorState.client;
-      if (!c || mqttMirrorState.connected !== true) return;
+      if (!c || mqttMirrorState.connected !== true) return false;
       c.publish(String(topic), String(payload ?? ""), { qos: 0, retain: retain === true });
+      return true;
     },
   });
   startDeskAstroLoop((topic, payload, retain) => {
     const c = mqttMirrorState.client;
-    if (!c || mqttMirrorState.connected !== true) return;
+    if (!c || mqttMirrorState.connected !== true) return false;
     c.publish(String(topic), String(payload ?? ""), { qos: 0, retain: retain === true });
+    return true;
   });
   startMqttBusMirror().catch((err) => console.warn("[flos-edge-agent] mqtt mirror failed:", err?.message ?? err));
   setTimeout(() => {
