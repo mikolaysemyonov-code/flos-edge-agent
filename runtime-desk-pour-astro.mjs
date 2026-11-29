@@ -102,8 +102,8 @@ export function emitDeskAstroHelper() {
 }
 
 /**
- * Контролы только через dev (не publish /on). then() не пишет шину.
- * Один setValue на тик таймера, 50 мс — иначе preventsyield в lib.js:253.
+ * setTimeout-колбэк в wb-rules с preventsyield: и publish, и dev[]= там падают (lib.js:253).
+ * Пишем dev только в then правила по timers.*.firing; cron лишь startTimer.
  */
 function jsCellVal(raw, switchLike) {
   const s = String(raw || "").trim();
@@ -140,8 +140,8 @@ function jobsLiteral(targets, pct) {
   return jobs.map((j) => "[" + esc(j.device) + ", " + esc(j.control) + ", " + j.value + "]").join(", ");
 }
 
-function fireQueue(q, kick, lit) {
-  return [`        ${q} = [${lit}];`, `        setTimeout(${kick}, 50);`].join("\n");
+function fireQueue(q, timer, lit) {
+  return [`        ${q} = [${lit}];`, `        startTimer(${esc(timer)}, 50);`].join("\n");
 }
 
 function nightLoads(sol, targets) {
@@ -171,7 +171,8 @@ export function emitDeskAstro(sol) {
   const offS = "_desk_astro_off_" + safe;
   const nS = "_desk_astro_n_" + safe;
   const q = "_desk_astro_q_" + safe;
-  const kick = "__deskAstroKick_" + safe;
+  const timer = "d_ak_" + safe;
+  const tickId = id + "_tick";
   const onJobs = jobsLiteral(targets, fallback);
   const offJobs = jobsLiteral(targets, 0);
   const nightJobs = night.length ? jobsLiteral(night, 0) : "";
@@ -179,15 +180,20 @@ export function emitDeskAstro(sol) {
     `var ${onS} = "";`,
     `var ${offS} = "";`,
     `var ${q} = [];`,
-    `function ${kick}() {`,
-    `  if (!${q}.length) return;`,
-    `  var j = ${q}.shift();`,
-    "  dev[j[0]][j[1]] = j[2];",
-    `  if (${q}.length) setTimeout(${kick}, 50);`,
-    "}",
   ];
   if (nightJobs) lines.push(`var ${nS} = "";`);
   lines.push(
+    `defineRule(${esc(tickId)}, {`,
+    "  when: function () {",
+    `    return timers.${timer}.firing;`,
+    "  },",
+    "  then: function () {",
+    `    if (!${q}.length) return;`,
+    `    var j = ${q}.shift();`,
+    "    dev[j[0]][j[1]] = j[2];",
+    `    if (${q}.length) startTimer(${esc(timer)}, 50);`,
+    "  }",
+    "});",
     `defineRule(${esc(id)}, {`,
     `  cron: "* * * * *",`,
     "  then: function () {",
@@ -206,12 +212,12 @@ export function emitDeskAstro(sol) {
     "    if (nowMin >= onMin) {",
     `      if (${onS} !== day) {`,
     `        ${onS} = day;`,
-    fireQueue(q, kick, onJobs),
+    fireQueue(q, timer, onJobs),
     "      }",
     "    } else if (nowMin >= offMin) {",
     `      if (${offS} !== day) {`,
     `        ${offS} = day;`,
-    fireQueue(q, kick, offJobs),
+    fireQueue(q, timer, offJobs),
     "      }",
   );
   if (nightJobs) {
@@ -219,7 +225,7 @@ export function emitDeskAstro(sol) {
       `    } else if (nowMin >= ${nightMin}) {`,
       `      if (${nS} !== day) {`,
       `        ${nS} = day;`,
-      fireQueue(q, kick, nightJobs),
+      fireQueue(q, timer, nightJobs),
       "      }",
     );
   }
