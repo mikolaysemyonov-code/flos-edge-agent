@@ -175,20 +175,21 @@ function emitToggle(sol) {
   const cells = loads.map(virtCell).filter(Boolean);
   if (!when || !cells.length) return "";
   const mode = String(sol?.params?.mode || "toggle").toLowerCase();
+  const flag = "_desk_tog_" + String(sol.id || "").replace(/[^a-zA-Z0-9_]/g, "_");
   let body;
   if (mode === "off" || mode === "on") {
     body = cells.map((c) => virtualAssign(c, mode === "on" ? "true" : "false")).join("\n");
   } else {
     body = [
-      "      var anyOn = false;",
-      ...cells.map((c) => `      if (wbIsOn(readValue(${esc("form_logic_os/" + c)}))) anyOn = true;`),
-      "      var wantState = !anyOn;",
+      `      ${flag} = !${flag};`,
+      `      var wantState = ${flag};`,
       ...cells.map((c) => virtualAssign(c, "wantState")),
     ].join("\n");
   }
-  return deskEmitRule(id, when, body, {
+  const rule = deskEmitRule(id, when, body, {
     pressEdge: !/Press Counter|\scounter$/i.test(when),
   });
+  return mode === "off" || mode === "on" ? rule : "var " + flag + " = false;\n" + rule;
 }
 
 function emitAllOff(sol) {

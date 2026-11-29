@@ -380,18 +380,19 @@ function deskRuleCatch(id) {
 export function deskEmitRule(id, whenPath, tryBody, opts = {}) {
   const colon = deskColonCell(whenPath);
   const body = String(tryBody || "").replace(/^\n+/, "");
+  const boot = "_desk_boot_" + String(id || "").replace(/[^a-zA-Z0-9_]/g, "_");
   if (colon) {
     return [
       "(function () {",
       "  var __seen = 0;",
       "  var __idle = false;",
       "  var __prev = false;",
+      "  var " + boot + " = 1;",
       "  trackMqtt(" + JSON.stringify(colon.topic) + ", function (message) {",
-      "    try {",
+      "    if (" + boot + ") { " + boot + " = 0; return; }",
       "      var raw = message && typeof message === \"object\" ? message.value : message;",
       deskIdleGuard("raw"),
       body,
-      deskRuleCatch(id),
       "  });",
       "})();",
     ].join("\n");
@@ -403,13 +404,13 @@ export function deskEmitRule(id, whenPath, tryBody, opts = {}) {
       "  var __seen = 0;",
       "  var __idle = false;",
       "  var __prev = false;",
+      "  var " + boot + " = 1;",
       "  defineRule(" + JSON.stringify(id) + ", {",
       deskWhenSpec(when),
       "  then: function (newValue) {",
-      "    try {",
+      "    if (" + boot + ") { " + boot + " = 0; return; }",
       deskIdleGuard("newValue"),
       body,
-      deskRuleCatch(id),
       "  }",
       "});",
       "})();",
@@ -418,12 +419,12 @@ export function deskEmitRule(id, whenPath, tryBody, opts = {}) {
   const edge = opts.pressEdge ? deskPressEdgeLine(when) : "";
   const inner = [edge, body].filter(Boolean).join("\n");
   return [
+    "var " + boot + " = 1;",
     "defineRule(" + JSON.stringify(id) + ", {",
     deskWhenSpec(when),
     "  then: function (newValue) {",
-    "    try {",
+    "    if (" + boot + ") { " + boot + " = 0; return; }",
     inner,
-    deskRuleCatch(id),
     "  }",
     "});",
   ].join("\n");
