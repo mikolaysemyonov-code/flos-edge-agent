@@ -101,20 +101,41 @@ export function emitDeskAstroHelper() {
   ].join("\n");
 }
 
-/** wb-rules: нельзя wbActuatorSet/try вокруг dev — preventsyield (lib.js:253). */
-function nativeWrite(path, pct) {
-  return wbActuatorSetLines(path, pct, "astro", 55).map((line) => {
-    const m = /^wbActuatorSet\("([^"]+)",\s*([^,]+),/.exec(line);
-    if (!m) return line;
-    const cell = m[1];
-    const slash = cell.indexOf("/");
-    if (slash <= 0) return line;
-    return `dev[${JSON.stringify(cell.slice(0, slash))}][${JSON.stringify(cell.slice(slash + 1))}] = ${m[2].trim()};`;
-  });
+/**
+ * lib.js: setValue на dev[][] yield'ит (MQTT). then() обёрнут — 17 записей = preventsyield.
+ * publish qos0 из setTimeout: один native на колбэк, стек then() пустой.
+ */
+function lineToMqttJob(line) {
+  const virt = /^dev\["form_logic_os"\]\[("(?:\\.|[^"\\])*")\] = (.+);$/.exec(line);
+  if (virt) {
+    const cell = JSON.parse(virt[1]);
+    const expr = virt[2].trim();
+    const payload = expr === "true" ? "1" : expr === "false" ? "0" : String(expr);
+    return { topic: "/devices/form_logic_os/controls/" + cell + "/on", payload };
+  }
+  const act = /^wbActuatorSet\("([^"]+)",\s*([^,]+),/.exec(line);
+  if (!act) return null;
+  const cell = act[1];
+  const slash = cell.indexOf("/");
+  if (slash <= 0) return null;
+  const raw = act[2].trim();
+  const isK = /\/K\d+$/i.test(cell);
+  const payload = isK ? (raw === "true" || Number(raw) > 0 ? "1" : "0") : String(raw);
+  return {
+    topic: "/devices/" + cell.slice(0, slash) + "/controls/" + cell.slice(slash + 1) + "/on",
+    payload,
+  };
 }
 
-function setLines(targets, pct) {
-  return targets.flatMap((t) => nativeWrite(pathOf(t), pct).map((line) => "      " + line)).join("\n");
+function jobsLiteral(targets, pct) {
+  const jobs = targets.flatMap((t) =>
+    wbActuatorSetLines(pathOf(t), pct, "astro", 55).map(lineToMqttJob).filter(Boolean),
+  );
+  return jobs.map((j) => "[" + esc(j.topic) + ", " + esc(j.payload) + "]").join(", ");
+}
+
+function fireQueue(q, kick, lit) {
+  return [`        ${q} = [${lit}];`, `        setTimeout(${kick}, 0);`].join("\n");
 }
 
 function nightLoads(sol, targets) {
@@ -143,16 +164,23 @@ export function emitDeskAstro(sol) {
   const onS = "_desk_astro_on_" + safe;
   const offS = "_desk_astro_off_" + safe;
   const nS = "_desk_astro_n_" + safe;
-  const onByLevel = targets
-    .flatMap((t) => nativeWrite(pathOf(t), clampPct(t.level, fallback)).map((line) => "      " + line))
-    .join("\n");
-  const offSets = setLines(targets, 0);
-  const nightSets = night.length ? setLines(night, 0) : "";
+  const q = "_desk_astro_q_" + safe;
+  const kick = "__deskAstroKick_" + safe;
+  const onJobs = jobsLiteral(targets, fallback);
+  const offJobs = jobsLiteral(targets, 0);
+  const nightJobs = night.length ? jobsLiteral(night, 0) : "";
   const lines = [
     `var ${onS} = "";`,
     `var ${offS} = "";`,
+    `var ${q} = [];`,
+    `function ${kick}() {`,
+    `  if (!${q}.length) return;`,
+    `  var j = ${q}.shift();`,
+    "  publish(j[0], j[1], 0, false);",
+    `  if (${q}.length) setTimeout(${kick}, 0);`,
+    "}",
   ];
-  if (nightSets) lines.push(`var ${nS} = "";`);
+  if (nightJobs) lines.push(`var ${nS} = "";`);
   lines.push(
     `defineRule(${esc(id)}, {`,
     `  cron: "* * * * *",`,
@@ -172,20 +200,20 @@ export function emitDeskAstro(sol) {
     "    if (nowMin >= onMin) {",
     `      if (${onS} !== day) {`,
     `        ${onS} = day;`,
-    onByLevel,
+    fireQueue(q, kick, onJobs),
     "      }",
     "    } else if (nowMin >= offMin) {",
     `      if (${offS} !== day) {`,
     `        ${offS} = day;`,
-    offSets,
+    fireQueue(q, kick, offJobs),
     "      }",
   );
-  if (nightSets) {
+  if (nightJobs) {
     lines.push(
       `    } else if (nowMin >= ${nightMin}) {`,
       `      if (${nS} !== day) {`,
       `        ${nS} = day;`,
-      nightSets,
+      fireQueue(q, kick, nightJobs),
       "      }",
     );
   }
