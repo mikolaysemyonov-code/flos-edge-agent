@@ -130,12 +130,17 @@ function emitCurtainToggle(sol) {
   for (const p of loads) {
     const open = p.replace(/ Close$/i, " Open");
     const close = open.replace(/ Open$/i, " Close");
-    lines.push(`      wbActuatorSet(${esc(open)}, __open ? 1 : 0, ${esc(id)}, 55);`);
     if (close !== open) {
-      lines.push(`      wbActuatorSet(${esc(close)}, __open ? 0 : 1, ${esc(id)}, 55);`);
+      lines.push(`      if (__open) wbActuatorSet(${esc(open)}, 1, ${esc(id)}, 55);`);
+      lines.push(`      else wbActuatorSet(${esc(close)}, 1, ${esc(id)}, 55);`);
+    } else {
+      lines.push(`      wbActuatorSet(${esc(open)}, 1, ${esc(id)}, 55);`);
     }
   }
-  return `var ${latch} = false;\n` + deskEmitRule(id, when, lines.join("\n"), { pressEdge: true });
+  return deskEmitRule(id, when, lines.join("\n"), {
+    pressEdge: true,
+    prelude: `  var ${latch} = false;`,
+  });
 }
 
 /** Замок — жест кнопки, не уровень входа. Счётчик не читаем через wbIsOn. */

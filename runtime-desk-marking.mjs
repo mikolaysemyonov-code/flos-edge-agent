@@ -381,15 +381,18 @@ export function deskEmitRule(id, whenPath, tryBody, opts = {}) {
   const colon = deskColonCell(whenPath);
   const body = String(tryBody || "").replace(/^\n+/, "");
   const boot = "_desk_boot_" + String(id || "").replace(/[^a-zA-Z0-9_]/g, "_");
+  const prelude = String(opts.prelude || "").replace(/\s+$/, "");
+  const skip = Number(opts.bootSkip) > 0 ? Number(opts.bootSkip) : 2;
+  const skipLine = "    if (" + boot + " > 0) { " + boot + " = " + boot + " - 1; return; }";
+  const head = ["(function () {", prelude, "  var " + boot + " = " + skip + ";"].filter(Boolean);
   if (colon) {
     return [
-      "(function () {",
+      ...head,
       "  var __seen = 0;",
       "  var __idle = false;",
       "  var __prev = false;",
-      "  var " + boot + " = 1;",
       "  trackMqtt(" + JSON.stringify(colon.topic) + ", function (message) {",
-      "    if (" + boot + ") { " + boot + " = 0; return; }",
+      skipLine,
       "      var raw = message && typeof message === \"object\" ? message.value : message;",
       deskIdleGuard("raw"),
       body,
@@ -400,15 +403,14 @@ export function deskEmitRule(id, whenPath, tryBody, opts = {}) {
   const when = String(whenPath || "");
   if (opts.pressEdge && isDeskDryContactWhen(when)) {
     return [
-      "(function () {",
+      ...head,
       "  var __seen = 0;",
       "  var __idle = false;",
       "  var __prev = false;",
-      "  var " + boot + " = 1;",
       "  defineRule(" + JSON.stringify(id) + ", {",
       deskWhenSpec(when),
       "  then: function (newValue) {",
-      "    if (" + boot + ") { " + boot + " = 0; return; }",
+      skipLine,
       deskIdleGuard("newValue"),
       body,
       "  }",
@@ -419,14 +421,15 @@ export function deskEmitRule(id, whenPath, tryBody, opts = {}) {
   const edge = opts.pressEdge ? deskPressEdgeLine(when) : "";
   const inner = [edge, body].filter(Boolean).join("\n");
   return [
-    "var " + boot + " = 1;",
-    "defineRule(" + JSON.stringify(id) + ", {",
+    ...head,
+    "  defineRule(" + JSON.stringify(id) + ", {",
     deskWhenSpec(when),
     "  then: function (newValue) {",
-    "    if (" + boot + ") { " + boot + " = 0; return; }",
+    skipLine,
     inner,
     "  }",
     "});",
+    "})();",
   ].join("\n");
 }
 

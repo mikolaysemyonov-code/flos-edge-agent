@@ -187,10 +187,10 @@ function emitToggle(sol) {
       ...cells.map((c) => virtualAssign(c, "wantState")),
     ].join("\n");
   }
-  const rule = deskEmitRule(id, when, body, {
+  return deskEmitRule(id, when, body, {
     pressEdge: !/Press Counter|\scounter$/i.test(when),
+    prelude: mode === "off" || mode === "on" ? "" : "  var " + flag + " = false;",
   });
-  return mode === "off" || mode === "on" ? rule : "var " + flag + " = false;\n" + rule;
 }
 
 function emitAllOff(sol) {
@@ -244,25 +244,24 @@ function emitMasterOffRestore(sol) {
       return lines.join("\n");
     })
     .join("\n");
-  return [
-    `var ${flag} = false;`,
-    `var ${snap} = {};`,
-    deskEmitRule(
-      id,
-      when,
-      [
-        `      if (!${flag}) {`,
-        save,
-        off,
-        `        ${flag} = true;`,
-        "      } else {",
-        restore,
-        `        ${flag} = false;`,
-        "      }",
-      ].join("\n"),
-      { pressEdge: true },
-    ),
-  ].join("\n");
+  return deskEmitRule(
+    id,
+    when,
+    [
+      `      if (!${flag}) {`,
+      save,
+      off,
+      `        ${flag} = true;`,
+      "      } else {",
+      restore,
+      `        ${flag} = false;`,
+      "      }",
+    ].join("\n"),
+    {
+      pressEdge: true,
+      prelude: `  var ${flag} = false;\n  var ${snap} = {};`,
+    },
+  );
 }
 
 function emitCustomSet(sol) {
