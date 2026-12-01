@@ -384,7 +384,9 @@ export function deskEmitRule(id, whenPath, tryBody, opts = {}) {
   const prelude = String(opts.prelude || "").replace(/\s+$/, "");
   const skip = Number(opts.bootSkip) > 0 ? Number(opts.bootSkip) : 2;
   const skipLine = "    if (" + boot + " > 0) { " + boot + " = " + boot + " - 1; return; }";
-  const head = ["(function () {", prelude, "  var " + boot + " = " + skip + ";"].filter(Boolean);
+  const onceLine =
+    "    if (__prevVal !== undefined && String(newValue) === String(__prevVal)) return;\n    __prevVal = newValue;";
+  const head = ["(function () {", prelude, "  var " + boot + " = " + skip + ";", "  var __prevVal;"].filter(Boolean);
   if (colon) {
     return [
       ...head,
@@ -394,6 +396,8 @@ export function deskEmitRule(id, whenPath, tryBody, opts = {}) {
       "  trackMqtt(" + JSON.stringify(colon.topic) + ", function (message) {",
       skipLine,
       "      var raw = message && typeof message === \"object\" ? message.value : message;",
+      "    if (__prevVal !== undefined && String(raw) === String(__prevVal)) return;",
+      "    __prevVal = raw;",
       deskIdleGuard("raw"),
       body,
       "  });",
@@ -411,6 +415,7 @@ export function deskEmitRule(id, whenPath, tryBody, opts = {}) {
       deskWhenSpec(when),
       "  then: function (newValue) {",
       skipLine,
+      onceLine,
       deskIdleGuard("newValue"),
       body,
       "  }",
@@ -426,6 +431,7 @@ export function deskEmitRule(id, whenPath, tryBody, opts = {}) {
     deskWhenSpec(when),
     "  then: function (newValue) {",
     skipLine,
+    onceLine,
     inner,
     "  }",
     "});",
