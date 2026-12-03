@@ -25,7 +25,7 @@ import {
   setRuntimeHealthExtraProvider,
 } from "./runtime-control-plane-http.mjs";
 import { setRuntimeClockSetter, setRuntimeMqttScanHandler, setRuntimeRootSetter } from "./runtime-desk-http.mjs";
-import { bindDeskHaMirror, onDeskHaBusTraffic, onDeskHaCoverCommand, onDeskHaDaliCommand, onDeskHaDiscovery, resumeDeskHaBridgeFromDisk } from "./runtime-desk-ha-bridge.mjs";
+import { bindDeskHaMirror, onDeskHaBusTraffic, onDeskHaCoverCommand, onDeskHaDaliCommand, onDeskHaDiscovery, republishNamedDaliHa, resumeDeskHaBridgeFromDisk } from "./runtime-desk-ha-bridge.mjs";
 import { startDeskAstroLoop } from "./runtime-desk-pour-astro.mjs";
 import { handleDeskCurtainMqtt, startDeskCurtainLoop } from "./runtime-desk-pour-curtain.mjs";
 import { handleDeskDaliHoldMqtt, startDeskDaliHoldLoop } from "./runtime-desk-pour-dali-hold.mjs";
@@ -48,7 +48,7 @@ import {
 } from "./wb-rules-journal-incidents.mjs";
 
 /** Одна строка в heartbeat и snapshot — иначе UI врёт версией. */
-const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-385";
+const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-386";
 
 /** Prefer `FLOS_*` (FL OS); fall back to legacy `REACTOR_*` for existing deployments. */
 function env(primary, legacy) {
@@ -1631,13 +1631,15 @@ function pruneMirrorControlsForOfflineDevice(deviceTopicKey) {
 function ingestMqttMirrorMessage(topic, buf) {
   const normalized = String(topic).replace(/^\/+/, "/").replace(/^([^/])/, "/$1");
   mqttMirrorState.connected = true;
-  if (mqttMirrorState.acceptIngest === false || Date.now() < mqttMirrorQuietUntilMs) return;
+  const quiet = mqttMirrorState.acceptIngest === false || Date.now() < mqttMirrorQuietUntilMs;
   const haParts = normalized.split("/").filter(Boolean);
   if (haParts[0] === "homeassistant") {
-    try {
-      onDeskHaDiscovery(String(topic), buf);
-    } catch {
-      /* ignore */
+    if (!quiet) {
+      try {
+        onDeskHaDiscovery(String(topic), buf);
+      } catch {
+        /* ignore */
+      }
     }
     return;
   }
@@ -1651,28 +1653,30 @@ function ingestMqttMirrorMessage(topic, buf) {
     }
     return;
   }
-  try {
-    onDeskHaBusTraffic(normalized, buf);
-  } catch {
-    /* ignore */
-  }
-  try {
-    const parts = normalized.split("/").filter(Boolean);
-    const isCtl = parts[0] === "devices" && parts[2] === "controls" && parts.length >= 4;
-    if (isCtl) {
-      const payload = buf && buf.length ? String(buf) : "";
-      noteDeskHits("curtain", handleDeskCurtainMqtt(normalized, payload));
-      handleDeskDaliHoldMqtt(normalized, payload);
-      handleDeskLedHoldMqtt(normalized, payload);
-      handleDeskFlRtMqtt(normalized, payload);
-      noteDeskHits("climate", handleDeskClimateMqtt(normalized, payload));
-      noteDeskHits("occupancy", handleDeskOccupancyMqtt(normalized, payload));
-      noteDeskHits("scene", handleDeskSceneMqtt(normalized, payload));
-      noteDeskHits("audio", handleDeskAudioMqtt(normalized, payload));
-      noteDeskHits("master", handleDeskMasterMqtt(normalized, payload));
+  if (!quiet) {
+    try {
+      onDeskHaBusTraffic(normalized, buf);
+    } catch {
+      /* ignore */
     }
-  } catch {
-    /* ignore */
+    try {
+      const ctlParts = normalized.split("/").filter(Boolean);
+      const isCtl = ctlParts[0] === "devices" && ctlParts[2] === "controls" && ctlParts.length >= 4;
+      if (isCtl) {
+        const payload = buf && buf.length ? String(buf) : "";
+        noteDeskHits("curtain", handleDeskCurtainMqtt(normalized, payload));
+        handleDeskDaliHoldMqtt(normalized, payload);
+        handleDeskLedHoldMqtt(normalized, payload);
+        handleDeskFlRtMqtt(normalized, payload);
+        noteDeskHits("climate", handleDeskClimateMqtt(normalized, payload));
+        noteDeskHits("occupancy", handleDeskOccupancyMqtt(normalized, payload));
+        noteDeskHits("scene", handleDeskSceneMqtt(normalized, payload));
+        noteDeskHits("audio", handleDeskAudioMqtt(normalized, payload));
+        noteDeskHits("master", handleDeskMasterMqtt(normalized, payload));
+      }
+    } catch {
+      /* ignore */
+    }
   }
   const parts = normalized.split("/").filter(Boolean);
   const importedAt = new Date().toISOString();
@@ -3603,6 +3607,11 @@ async function main() {
     startDeskCronLoop(deskMqttPublish);
     startDeskAudioLoop(deskMqttPublish);
     startDeskMasterLoop(deskMqttPublish);
+    try {
+      republishNamedDaliHa();
+    } catch {
+      /* ignore */
+    }
   }, Math.max(0, MQTT_MIRROR_BOOT_QUIET_MS));
   startMqttBusMirror().catch((err) => console.warn("[flos-edge-agent] mqtt mirror failed:", err?.message ?? err));
   setTimeout(() => {
