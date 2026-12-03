@@ -48,7 +48,7 @@ import {
 } from "./wb-rules-journal-incidents.mjs";
 
 /** Одна строка в heartbeat и snapshot — иначе UI врёт версией. */
-const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-384";
+const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-385";
 
 /** Prefer `FLOS_*` (FL OS); fall back to legacy `REACTOR_*` for existing deployments. */
 function env(primary, legacy) {
@@ -1142,7 +1142,7 @@ function isResyncDumpReady() {
   return Date.now() - lastNew >= MQTT_MIRROR_SETTLE_QUIET_MS;
 }
 
-const MQTT_MIRROR_BUS_TOPICS = ["/devices/#", "devices/#", "/devices/+/controls/+", "devices/+/controls/+"];
+const MQTT_MIRROR_BUS_TOPICS = ["/devices/#", "devices/#"];
 const MQTT_MIRROR_HA_CMD_TOPICS = [
   "flos/cover/#",
   "/flos/cover/#",
@@ -1320,7 +1320,7 @@ async function runMqttTopicScanCommand(payload) {
       client.on("error", (err) => finish(err instanceof Error ? err : new Error(String(err))));
       client.on("connect", () => {
         client.subscribe(
-          ["/devices/#", "devices/#", "/devices/+/controls/+", "devices/+/controls/+"],
+          ["/devices/#", "devices/#"],
           { qos: 0 },
           (subErr) => {
             if (subErr) finish(subErr);
@@ -1960,13 +1960,14 @@ async function startMqttBusMirror() {
     mqttMirrorState.lastError = err?.message ?? String(err);
     console.warn("[flos-edge-agent] mqtt mirror error:", mqttMirrorState.lastError);
   });
-  client.on("message", (topic, buf) => {
+  client.handleMessage = (packet, done) => {
     try {
-      ingestMqttMirrorMessage(topic, buf);
+      ingestMqttMirrorMessage(packet?.topic, packet?.payload);
     } catch (err) {
       mqttMirrorState.lastError = err?.message ?? String(err);
     }
-  });
+    setImmediate(done);
+  };
 }
 
 
