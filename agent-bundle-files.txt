@@ -32,6 +32,11 @@ desk-ha-dashboard-curtains.yaml
 runtime-desk-pour-user.mjs
 runtime-desk-pour-climate.mjs
 runtime-desk-pour-climate-loop.mjs
+runtime-desk-pour-virt-mqtt.mjs
+runtime-desk-pour-occupancy.mjs
+runtime-desk-pour-scene-loop.mjs
+runtime-desk-pour-cron-loop.mjs
+runtime-desk-pour-audio-loop.mjs
 runtime-desk-pour-thermostat.mjs
 runtime-desk-pour-light.mjs
 runtime-desk-pour-scenes.mjs

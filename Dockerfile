@@ -34,6 +34,11 @@ COPY desk-ha-dashboard-curtains.yaml /app/desk-ha-dashboard-curtains.yaml
 COPY runtime-desk-pour-user.mjs /app/runtime-desk-pour-user.mjs
 COPY runtime-desk-pour-climate.mjs /app/runtime-desk-pour-climate.mjs
 COPY runtime-desk-pour-climate-loop.mjs /app/runtime-desk-pour-climate-loop.mjs
+COPY runtime-desk-pour-virt-mqtt.mjs /app/runtime-desk-pour-virt-mqtt.mjs
+COPY runtime-desk-pour-occupancy.mjs /app/runtime-desk-pour-occupancy.mjs
+COPY runtime-desk-pour-scene-loop.mjs /app/runtime-desk-pour-scene-loop.mjs
+COPY runtime-desk-pour-cron-loop.mjs /app/runtime-desk-pour-cron-loop.mjs
+COPY runtime-desk-pour-audio-loop.mjs /app/runtime-desk-pour-audio-loop.mjs
 COPY runtime-desk-pour-thermostat.mjs /app/runtime-desk-pour-thermostat.mjs
 COPY runtime-desk-pour-light.mjs /app/runtime-desk-pour-light.mjs
 COPY runtime-desk-pour-scenes.mjs /app/runtime-desk-pour-scenes.mjs

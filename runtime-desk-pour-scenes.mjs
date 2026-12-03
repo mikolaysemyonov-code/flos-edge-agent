@@ -1,13 +1,11 @@
 /**
- * Сцены / шторы / охрана со стола → defineRule (кнопка → уровни на линиях).
+ * Сцены / шторы / охрана: в rules stub, исполнение в агенте.
  */
-import { deskButtonCounter, deskEmitRule } from "./runtime-desk-marking.mjs";
-import { wbActuatorSetLines } from "./runtime-desk-pour-light.mjs";
+import { deskButtonCounter } from "./runtime-desk-marking.mjs";
 import { physPath } from "./runtime-desk-pour-core.mjs";
 import { liveDeskDeviceKey } from "./runtime-desk-rules-marks.mjs";
 
-/** Уровень света 0…100; реле трактует как on/off. */
-const SCENE_LEVEL = {
+export const SCENE_LEVEL = {
   scene_away: 0,
   scene_vacation: 0,
   scene_good_night: 0,
@@ -25,7 +23,7 @@ const SCENE_LEVEL = {
   light_scene_on: 100,
 };
 
-const SCENES = new Set([
+export const DESK_SCENE_IDS = new Set([
   ...Object.keys(SCENE_LEVEL),
   "curtain_button_toggle",
   "curtain_button_open",
@@ -38,10 +36,6 @@ const SCENES = new Set([
   "siren_motion",
   "lock_button_set",
 ]);
-
-function esc(s) {
-  return JSON.stringify(String(s ?? ""));
-}
 
 function pathOf(c) {
   if (!c?.deviceTopicKey || !c?.controlId) return "";
@@ -63,112 +57,41 @@ function triggerWhen(trig, kind) {
   return dev + "/" + cid;
 }
 
-function sceneLevel(sol, fallback) {
-  const n = Number(sol?.params?.level);
-  if (Number.isFinite(n)) return Math.max(0, Math.min(100, n));
-  return fallback;
-}
-
-function clampPct(n, fallback) {
-  const v = Number(n);
-  if (Number.isFinite(v)) return Math.max(0, Math.min(100, v));
-  return fallback;
-}
-
-/**
- * Уровень на линию: target.level → params.level → дефолт сцены.
- * Кино: люстра 0%, бра 15%, подсветка 40% — без трёх отдельных карточек.
- */
-function emitLevels(sol, level) {
-  const when = triggerWhen(sol.trigger);
-  const targets = (sol.targets || []).filter((t) => pathOf(t));
-  if (!when || !targets.length) return "";
-  const id = "desk_sol_" + sol.id + "_scene";
-  const fallback = sceneLevel(sol, level);
-  const sets = targets
-    .flatMap((t) => {
-      const p = pathOf(t);
-      const pct = clampPct(t.level, fallback);
-      return wbActuatorSetLines(p, pct, id, 55).map((line) => "      " + line);
-    })
-    .join("\n");
-  return deskEmitRule(id, when, sets, { pressEdge: true });
-}
-
-/** Штора: Open/Close/Stop — пишем в выбранный привод (Open-путь или Close). */
-function emitCurtain(sol, kind) {
-  const when = triggerWhen(sol.trigger);
+function emitStub(sol, when) {
   const loads = (sol.targets || []).map(pathOf).filter(Boolean);
   if (!when || !loads.length) return "";
-  const id = "desk_sol_" + sol.id + "_curt";
-  const lines = loads.flatMap((p) => {
-    if (kind === "stop") {
-      const open = p.replace(/ Close$/i, " Open");
-      const close = p.replace(/ Open$/i, " Close");
-      const both = open === close ? [p] : [open, close];
-      return both.map((path) => `      wbActuatorSet(${esc(path)}, 0, ${esc(id)}, 55);`);
-    }
-    let path = p;
-    if (kind === "close" && / Open$/i.test(p)) path = p.replace(/ Open$/i, " Close");
-    if (kind === "open" && / Close$/i.test(p)) path = p.replace(/ Close$/i, " Open");
-    return [`      wbActuatorSet(${esc(path)}, 1, ${esc(id)}, 55);`];
-  });
-  return deskEmitRule(id, when, lines.join("\n"), { pressEdge: true });
-}
-
-/** Дабл-штора пишет агент (MQTT). В rules только метка. */
-function emitCurtainToggle(sol) {
-  const when = triggerWhen(sol.trigger, pressKind(sol));
-  const loads = (sol.targets || []).map(pathOf).filter(Boolean);
-  if (!when || !loads.length) return "";
-  const id = String(sol.id || "").trim();
   return (
-    "// штора в агенте, не defineRule (Open+Close / preventsyield)\n" +
-    "// дабл → один MQTT Open или Close\n" +
-    (id ? "// карточка " + id + "\n" : "") +
-    "// when " + when + "\n"
-  );
-}
-
-/** Замок — жест кнопки, не уровень входа. Счётчик не читаем через wbIsOn. */
-function emitLock(sol) {
-  const when = triggerWhen(sol.trigger);
-  const loads = (sol.targets || []).map(pathOf).filter(Boolean);
-  if (!when || !loads.length) return "";
-  const id = "desk_sol_" + sol.id + "_sec";
-  const sets = loads.map((p) => `      wbActuatorSet(${esc(p)}, 1, ${esc(id)}, 55);`).join("\n");
-  return deskEmitRule(id, when, sets, { pressEdge: true });
-}
-
-function emitSensorOn(sol) {
-  const when = pathOf(sol.trigger);
-  const loads = (sol.targets || []).map(pathOf).filter(Boolean);
-  if (!when || !loads.length) return "";
-  const id = "desk_sol_" + sol.id + "_sec";
-  const sets = loads
-    .map((p) => `      if (on) wbActuatorSet(${esc(p)}, 1, ${esc(id)}, 55);`)
-    .join("\n");
-  return deskEmitRule(
-    id,
-    when,
-    [`      var on = wbIsOn(readValue(${esc(when)}));`, sets].join("\n"),
+    "// сцена в агенте, не defineRule\n" +
+    "// " +
+    String(sol.solutionId || "") +
+    " " +
+    when +
+    "\n" +
+    loads.map((p) => "// load " + p).join("\n") +
+    "\n"
   );
 }
 
 export function isDeskSceneSolution(sol) {
-  return SCENES.has(String(sol?.solutionId || ""));
+  return DESK_SCENE_IDS.has(String(sol?.solutionId || ""));
 }
 
 export function emitDeskScene(sol) {
   const sid = String(sol?.solutionId || "");
-  if (!SCENES.has(sid)) return "";
-  if (sid === "curtain_button_toggle") return emitCurtainToggle(sol);
-  if (sid === "curtain_button_open" || sid === "gate_button_open") return emitCurtain(sol, "open");
-  if (sid === "curtain_button_close" || sid === "gate_button_close") return emitCurtain(sol, "close");
-  if (sid === "curtain_button_stop" || sid === "gate_button_stop") return emitCurtain(sol, "stop");
-  if (sid === "lock_button_set") return emitLock(sol);
-  if (sid === "leak_close_valves" || sid === "siren_motion") return emitSensorOn(sol);
-  const level = SCENE_LEVEL[sid];
-  if (level == null) return "";
-  return emitLevels(sol, level);
+  if (!DESK_SCENE_IDS.has(sid)) return "";
+  if (sid === "curtain_button_toggle") {
+    const when = triggerWhen(sol.trigger, pressKind(sol));
+    const loads = (sol.targets || []).map(pathOf).filter(Boolean);
+    if (!when || !loads.length) return "";
+    return (
+      "// штора в агенте, не defineRule (Open+Close / preventsyield)\n" +
+      "// дабл → один MQTT Open или Close\n" +
+      (sol.id ? "// карточка " + sol.id + "\n" : "") +
+      "// when " +
+      when +
+      "\n"
+    );
+  }
+  if (sid === "leak_close_valves" || sid === "siren_motion") return emitStub(sol, pathOf(sol.trigger));
+  return emitStub(sol, triggerWhen(sol.trigger, pressKind(sol)));
 }

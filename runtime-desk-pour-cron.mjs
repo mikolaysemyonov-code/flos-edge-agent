@@ -2,7 +2,6 @@
  * Расписание со стола → defineRule({ cron: "m h * * *" }).
  * Время контроллера (Wirenboard); сумерки/рассвет — фиксированные часы, не астрономия.
  */
-import { wbActuatorSetLines } from "./runtime-desk-pour-light.mjs";
 import { physPath } from "./runtime-desk-pour-core.mjs";
 
 const CRON_ON = new Set([
@@ -24,10 +23,6 @@ export const DESK_CRON_IDS = new Set([
   ...CRON_CURTAIN_CLOSE,
   ...CRON_CURTAIN_OPEN,
 ]);
-
-function esc(s) {
-  return JSON.stringify(String(s ?? ""));
-}
 
 function pathOf(c) {
   if (!c?.deviceTopicKey || !c?.controlId) return "";
@@ -58,41 +53,13 @@ function defaultsFor(sid) {
   return { hh: 12, mm: 0, level: 100 };
 }
 
-function emitSet(sol, cron, pct) {
-  const loads = (sol.targets || []).map(pathOf).filter(Boolean);
-  if (!cron || !loads.length) return "";
-  const id = "desk_sol_" + sol.id + "_cron";
-  const sets = loads
-    .flatMap((p) => wbActuatorSetLines(p, pct, id, 55).map((line) => "      " + line))
-    .join("\n");
-  return [
-    `defineRule(${esc(id)}, {`,
-    `  cron: ${esc(cron)},`,
-    "  then: function () {",
-    sets,
-    "  }",
-    "});",
-  ].join("\n");
-}
-
-function emitCurtainCron(sol, cron, kind) {
-  const loads = (sol.targets || []).map(pathOf).filter(Boolean);
-  if (!cron || !loads.length) return "";
-  const id = "desk_sol_" + sol.id + "_cron";
-  const lines = loads.map((p) => {
-    let path = p;
-    if (kind === "close" && / Open$/i.test(p)) path = p.replace(/ Open$/i, " Close");
-    if (kind === "open" && / Close$/i.test(p)) path = p.replace(/ Close$/i, " Open");
-    return `      wbActuatorSet(${esc(path)}, 1, ${esc(id)}, 55);`;
-  });
-  return [
-    `defineRule(${esc(id)}, {`,
-    `  cron: ${esc(cron)},`,
-    "  then: function () {",
-    lines.join("\n"),
-    "  }",
-    "});",
-  ].join("\n");
+export function deskCronKind(sid, params) {
+  const d = defaultsFor(sid);
+  const cron = deskCronExpr(params || {}, d.hh, d.mm);
+  if (CRON_CURTAIN_CLOSE.has(sid)) return { cron, kind: "close", level: 0 };
+  if (CRON_CURTAIN_OPEN.has(sid)) return { cron, kind: "open", level: 100 };
+  if (CRON_OFF.has(sid)) return { cron, kind: "level", level: 0 };
+  return { cron, kind: "level", level: num(params, "level", d.level ?? 100) };
 }
 
 export function isDeskCronSolution(sol) {
@@ -102,11 +69,17 @@ export function isDeskCronSolution(sol) {
 export function emitDeskCron(sol) {
   const sid = String(sol?.solutionId || "");
   if (!DESK_CRON_IDS.has(sid)) return "";
-  const d = defaultsFor(sid);
-  const cron = deskCronExpr(sol.params || {}, d.hh, d.mm);
-  if (CRON_CURTAIN_CLOSE.has(sid)) return emitCurtainCron(sol, cron, "close");
-  if (CRON_CURTAIN_OPEN.has(sid)) return emitCurtainCron(sol, cron, "open");
-  if (CRON_OFF.has(sid)) return emitSet(sol, cron, 0);
-  const level = num(sol.params, "level", d.level ?? 100);
-  return emitSet(sol, cron, level);
+  const loads = (sol.targets || []).map(pathOf).filter(Boolean);
+  if (!loads.length) return "";
+  const plan = deskCronKind(sid, sol.params || {});
+  return (
+    "// cron в агенте, не defineRule на щите\n" +
+    "// " +
+    plan.cron +
+    " " +
+    plan.kind +
+    "\n" +
+    loads.map((p) => "// load " + p).join("\n") +
+    "\n"
+  );
 }

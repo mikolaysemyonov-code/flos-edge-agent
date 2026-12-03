@@ -46,6 +46,44 @@ export function isDeskCurtainToggle(sol) {
   return String(sol?.solutionId || "") === "curtain_button_toggle";
 }
 
+const DRIVE = {
+  curtain_button_open: "open",
+  gate_button_open: "open",
+  curtain_button_close: "close",
+  gate_button_close: "close",
+  curtain_button_stop: "stop",
+  gate_button_stop: "stop",
+};
+
+function drivePress(sol) {
+  const p = String(sol?.params?.press || "single").toLowerCase();
+  if (p === "double") return "Double";
+  if (p === "long") return "Long";
+  if (p === "shortlong") return "Shortlong";
+  return "Short";
+}
+
+function driveTopic(sol) {
+  const dev = liveDeskDeviceKey(sol?.trigger?.deviceTopicKey);
+  const cid = deskButtonCounter(sol?.trigger?.controlId, drivePress(sol), dev);
+  if (!dev || !cid) return "";
+  return "/devices/" + dev + "/controls/" + cid;
+}
+
+export function listDeskCurtainDriveBindings(solutions) {
+  const list = Array.isArray(solutions) ? solutions : readDeskDocument().solutions || [];
+  const out = [];
+  for (const sol of list) {
+    const kind = DRIVE[String(sol?.solutionId || "")];
+    if (!kind) continue;
+    const topic = driveTopic(sol);
+    const loads = (sol.targets || []).map(pathOf).filter(Boolean).map(pair);
+    if (!topic || !loads.length) continue;
+    out.push({ id: String(sol.id || ""), topic, kind, loads });
+  }
+  return out;
+}
+
 export function listDeskCurtainBindings(solutions) {
   const list = Array.isArray(solutions) ? solutions : readDeskDocument().solutions || [];
   const out = [];
@@ -72,10 +110,10 @@ export function handleDeskCurtainMqtt(topic, payload, publish, opts = {}) {
   if (!key || n === "" || n === "0") return [];
   const prev = lastCount.get(key);
   lastCount.set(key, n);
-  if (prev === undefined || prev === n) return [];
+  const edge = prev !== undefined && prev !== n;
   const hits = listDeskCurtainBindings(opts.solutions).filter((b) => b.topic === key);
   const sent = [];
-  for (const b of hits) {
+  if (edge) for (const b of hits) {
     const open = latches.get(b.id) !== true;
     latches.set(b.id, open);
     for (const p of b.loads) {
@@ -84,6 +122,27 @@ export function handleDeskCurtainMqtt(topic, payload, publish, opts = {}) {
       if (!onTopic) continue;
       const ok = pub(onTopic, "1", false);
       if (ok !== false) sent.push(onTopic);
+    }
+  }
+  for (const b of listDeskCurtainDriveBindings(opts.solutions)) {
+    if (b.topic !== key) continue;
+    const prev = lastCount.get("drive:" + b.id);
+    lastCount.set("drive:" + b.id, n);
+    if (prev === undefined || prev === n) continue;
+    for (const p of b.loads) {
+      if (b.kind === "stop") {
+        const a = mqttOnTopic(p.open);
+        const c = mqttOnTopic(p.close);
+        if (a) pub(a, "0", false);
+        if (c) setTimeout(() => pub(c, "0", false), 40);
+        if (a) sent.push(a);
+      } else {
+        const path = b.kind === "close" ? p.close : p.open;
+        const onTopic = mqttOnTopic(path);
+        if (!onTopic) continue;
+        const ok = pub(onTopic, "1", false);
+        if (ok !== false) sent.push(onTopic);
+      }
     }
   }
   return sent;

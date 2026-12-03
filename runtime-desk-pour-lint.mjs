@@ -3,6 +3,10 @@
  * Белый список: в 40_rules_user только тонкие кнопки; остальное — stub агента или отказ.
  */
 import { DESK_CLIMATE_IDS } from "./runtime-desk-pour-climate.mjs";
+import { DESK_CRON_IDS } from "./runtime-desk-pour-cron.mjs";
+import { DESK_SCENE_IDS } from "./runtime-desk-pour-scenes.mjs";
+import { DESK_OCCUPANCY_IDS } from "./runtime-desk-pour-occupancy.mjs";
+import { DESK_AUDIO_IDS } from "./runtime-desk-pour-audio.mjs";
 export const DESK_WB_RULES_POUR_IDS = new Set([
   "light_button_toggle",
   "socket_button_toggle",
@@ -12,10 +16,13 @@ export const DESK_WB_RULES_POUR_IDS = new Set([
 
 export const DESK_AGENT_STUB_POUR_IDS = new Set([
   "scene_astro_on",
-  "curtain_button_toggle",
   "light_dim_hold_mcm",
   "light_cct_hold",
   ...DESK_CLIMATE_IDS,
+  ...DESK_CRON_IDS,
+  ...DESK_SCENE_IDS,
+  ...DESK_OCCUPANCY_IDS,
+  ...DESK_AUDIO_IDS,
 ]);
 
 export function lintDeskPourSolutions(sols) {

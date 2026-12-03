@@ -3,7 +3,7 @@
  * DALI-группы: удержание шагает virt _bri/_temp → wrap /flos (не LED Auto-Change).
  */
 import { cellId, physPath, virtCell } from "./runtime-desk-pour-core.mjs";
-import { deskButtonCounter, deskColonCell } from "./runtime-desk-marking.mjs";
+import { deskButtonCounter } from "./runtime-desk-marking.mjs";
 import { liveDeskDeviceKey } from "./runtime-desk-rules-marks.mjs";
 import { parseDaliMqttId } from "./runtime-desk-dali.mjs";
 
@@ -15,10 +15,6 @@ const LIGHT = new Set([
   "light_night_path",
   "stair_light_motion",
 ]);
-
-function esc(s) {
-  return JSON.stringify(String(s ?? ""));
-}
 
 function pathOf(c) {
   if (!c?.deviceTopicKey || !c?.controlId) return "";
@@ -87,13 +83,6 @@ export function wbActuatorSetLines(path, pct, ruleId, priority = 50) {
   return [`wbActuatorSet(${topic}, ${n}, ${id}, ${pri});`];
 }
 
-function setLines(paths, pct, ruleId, priority, indent) {
-  return paths
-    .flatMap((path) => wbActuatorSetLines(path, pct, ruleId, priority))
-    .map((line) => indent + line)
-    .join("\n");
-}
-
 function daliVirtCells(paths) {
   const out = [];
   for (const p of paths || []) {
@@ -131,61 +120,21 @@ function emitOnWhenActive(sol, defaults) {
   const when = pathOf(sol.trigger);
   const loads = (sol.targets || []).map(pathOf).filter(Boolean);
   if (!when || !loads.length) return "";
-  const id = "desk_sol_" + sol.id + "_on";
   const p = sol.params || {};
   const level = Math.max(0, Math.min(100, num(p, "level", defaults.level)));
   const offDelay = Math.max(0, Math.floor(num(p, "offDelay", defaults.offDelay)));
-  const latch = "_desk_hold_" + String(sol.id || "").replace(/[^a-zA-Z0-9_]/g, "_");
-  const onSets = setLines(loads, level, id, 50, "        ");
-  const offSets = setLines(loads, 0, id, 50, "        ");
-  const offBody =
-    offDelay > 0
-      ? [
-          `      if (${latch}) try { clearTimeout(${latch}); } catch (_e) {}`,
-          `      ${latch} = setTimeout(function () {`,
-          `        ${latch} = null;`,
-          offSets,
-          `      }, ${offDelay * 1000});`,
-        ].join("\n")
-      : offSets;
-  const colon = deskColonCell(when);
-  const onRead = colon ? "wbIsOn(raw)" : `wbIsOn(readValue(${esc(when)}))`;
-  const thenBody = [
-    `      var on = ${onRead};`,
-    "      if (on) {",
-    `        if (${latch}) try { clearTimeout(${latch}); } catch (_e) {}`,
-    `        ${latch} = null;`,
-    onSets,
-    "      } else {",
-    offBody,
-    "      }",
-  ].join("\n");
-  const catchLine =
-    "    } catch (e) { if (typeof wbRuleGuardCatch === 'function') wbRuleGuardCatch(" + esc(id) + ", e); }";
-  if (colon) {
-    return [
-      `var ${latch} = null;`,
-      "(function () {",
-      `  trackMqtt(${esc(colon.topic)}, function (message) {`,
-      "    try {",
-      '      var raw = message && typeof message === "object" ? message.value : message;',
-      thenBody,
-      catchLine,
-      "  });",
-      "})();",
-    ].join("\n");
-  }
-  return [
-    `var ${latch} = null;`,
-    `defineRule(${esc(id)}, {`,
-    `  whenChanged: ${esc(when)},`,
-    "  then: function () {",
-    "    try {",
-    thenBody,
-    catchLine,
-    "  }",
-    "});",
-  ].join("\n");
+  return (
+    "// присутствие в агенте, не setTimeout в wb-rules\n" +
+    "// " +
+    when +
+    " level " +
+    level +
+    " offDelay " +
+    offDelay +
+    "\n" +
+    loads.map((x) => "// load " + x).join("\n") +
+    "\n"
+  );
 }
 
 /** LED-удержание пишет агент (Auto-Change). В rules defineRule на канал роняет щит. */
