@@ -41,6 +41,8 @@ COPY runtime-desk-pour-astro.mjs /app/runtime-desk-pour-astro.mjs
 COPY runtime-desk-pour-curtain.mjs /app/runtime-desk-pour-curtain.mjs
 COPY runtime-desk-pour-lint.mjs /app/runtime-desk-pour-lint.mjs
 COPY runtime-desk-pour-dali-hold.mjs /app/runtime-desk-pour-dali-hold.mjs
+COPY runtime-desk-pour-flrt.mjs /app/runtime-desk-pour-flrt.mjs
+COPY runtime-desk-pour-led-hold.mjs /app/runtime-desk-pour-led-hold.mjs
 COPY runtime-desk-actuate.mjs /app/runtime-desk-actuate.mjs
 COPY runtime-desk-key-scan.mjs /app/runtime-desk-key-scan.mjs
 COPY runtime-desk-walk.mjs /app/runtime-desk-walk.mjs

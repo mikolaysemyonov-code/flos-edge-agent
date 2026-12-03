@@ -29,6 +29,8 @@ import { bindDeskHaMirror, onDeskHaBusTraffic, onDeskHaCoverCommand, onDeskHaDal
 import { startDeskAstroLoop } from "./runtime-desk-pour-astro.mjs";
 import { handleDeskCurtainMqtt, startDeskCurtainLoop } from "./runtime-desk-pour-curtain.mjs";
 import { handleDeskDaliHoldMqtt, startDeskDaliHoldLoop } from "./runtime-desk-pour-dali-hold.mjs";
+import { handleDeskFlRtMqtt, startDeskFlRtLoop } from "./runtime-desk-pour-flrt.mjs";
+import { handleDeskLedHoldMqtt, startDeskLedHoldLoop } from "./runtime-desk-pour-led-hold.mjs";
 import { bindDeskEclerPublish, onDeskEclerCommand } from "./runtime-desk-ecler-rpc.mjs";
 import { isMarkShieldDiscoverableDeviceKey } from "./lib/mark-shield-discoverable-device.mjs";
 import { countOfflineDevices } from "./runtime-desk-shelves.mjs";
@@ -40,7 +42,7 @@ import {
 } from "./wb-rules-journal-incidents.mjs";
 
 /** Одна строка в heartbeat и snapshot — иначе UI врёт версией. */
-const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-378";
+const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-379";
 
 /** Prefer `FLOS_*` (FL OS); fall back to legacy `REACTOR_*` for existing deployments. */
 function env(primary, legacy) {
@@ -1179,14 +1181,14 @@ async function resyncMqttMirrorFromBroker(waitMs) {
         clearTimeout(timer);
         clearMqttMirrorEntries();
         mqttMirrorState.subscribedAtMs = Date.now();
-        mqttMirrorState.acceptIngest = true;
+        mqttMirrorState.acceptIngest = Date.now() >= mqttMirrorQuietUntilMs;
         if (!err) client.subscribe(MQTT_MIRROR_HA_CMD_TOPICS, { qos: 0 }, () => {});
         finish(!err);
       });
     });
   });
   if (!subscribed) {
-    mqttMirrorState.acceptIngest = true;
+    mqttMirrorState.acceptIngest = Date.now() >= mqttMirrorQuietUntilMs;
     return false;
   }
   const deadline = Date.now() + Math.max(2000, Math.min(Number(waitMs) || 8000, 12_000));
@@ -1483,6 +1485,8 @@ const mqttMirrorState = {
   brokerHost: "127.0.0.1",
   brokerPort: 1883,
 };
+const MQTT_MIRROR_BOOT_QUIET_MS = Number(process.env.FLOS_DESK_BUS_QUIET_MS || 90_000);
+const mqttMirrorQuietUntilMs = Date.now() + Math.max(0, MQTT_MIRROR_BOOT_QUIET_MS);
 const MQTT_MIRROR_DELTA_BATCH = 200;
 const MQTT_MIRROR_FLUSH_MS = 5_000;
 /** Retained dump settles when no *new topic paths* for this long. Live value updates do not count. */
@@ -1645,12 +1649,14 @@ function ingestMqttMirrorMessage(topic, buf) {
       const payload = buf && buf.length ? String(buf) : "";
       handleDeskCurtainMqtt(normalized, payload);
       handleDeskDaliHoldMqtt(normalized, payload);
+      handleDeskLedHoldMqtt(normalized, payload);
+      handleDeskFlRtMqtt(normalized, payload);
     }
   } catch {
     /* ignore */
   }
   mqttMirrorState.connected = true;
-  if (mqttMirrorState.acceptIngest === false) return;
+  if (mqttMirrorState.acceptIngest === false || Date.now() < mqttMirrorQuietUntilMs) return;
   const parts = normalized.split("/").filter(Boolean);
   const importedAt = new Date().toISOString();
   mqttMirrorState.lastMsgAt = importedAt;
@@ -3565,9 +3571,14 @@ async function main() {
     c.publish(String(topic), String(payload ?? ""), { qos: 0, retain: retain === true });
     return true;
   };
-  startDeskAstroLoop(deskMqttPublish);
-  startDeskCurtainLoop(deskMqttPublish);
-  startDeskDaliHoldLoop(deskMqttPublish);
+  setTimeout(() => {
+    mqttMirrorState.acceptIngest = true;
+    startDeskAstroLoop(deskMqttPublish);
+    startDeskCurtainLoop(deskMqttPublish);
+    startDeskDaliHoldLoop(deskMqttPublish);
+    startDeskLedHoldLoop(deskMqttPublish);
+    startDeskFlRtLoop(deskMqttPublish);
+  }, Math.max(0, MQTT_MIRROR_BOOT_QUIET_MS));
   startMqttBusMirror().catch((err) => console.warn("[flos-edge-agent] mqtt mirror failed:", err?.message ?? err));
   setTimeout(() => {
     startMqttDiagnosticsBridge().catch((err) => console.warn("[flos-edge-agent] mqtt bridge failed:", err?.message ?? err));

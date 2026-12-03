@@ -16,10 +16,6 @@ const LIGHT = new Set([
   "stair_light_motion",
 ]);
 
-const AC_STOP = 0;
-const AC_DEC = 1;
-const AC_INC = 2;
-
 function esc(s) {
   return JSON.stringify(String(s ?? ""));
 }
@@ -131,25 +127,6 @@ function emitDaliRangeHold(sol, suffix, field, spec) {
   );
 }
 
-function autoChangeOf(channelPath) {
-  const p = String(channelPath || "").trim();
-  if (!p) return "";
-  if (/\/wanted_level$/i.test(p)) return "";
-  const mqtt = p.replace(/\/[^/]+$/, "");
-  if (parseDaliMqttId(mqtt)) return "";
-  if (/\s+Auto-Change$/i.test(p)) return p;
-  if (/\s+Brightness$/i.test(p)) return p.replace(/\s+Brightness$/i, " Auto-Change");
-  if (/\/(Channel \d+|CCT\d+)$/i.test(p)) return p + " Auto-Change";
-  return p + " Auto-Change";
-}
-
-function brightnessOf(channelPath) {
-  const p = String(channelPath || "").trim();
-  if (/\s+Brightness$/i.test(p)) return p;
-  if (/\/(Channel \d+|CCT\d+)$/i.test(p)) return p + " Brightness";
-  return "";
-}
-
 function emitOnWhenActive(sol, defaults) {
   const when = pathOf(sol.trigger);
   const loads = (sol.targets || []).map(pathOf).filter(Boolean);
@@ -211,79 +188,19 @@ function emitOnWhenActive(sol, defaults) {
   ].join("\n");
 }
 
-/**
- * Long: вверх, а если яркость уже 100 — вниз. Shortlong: вниз.
- * Отпустили (Input → 0) — стоп Auto-Change.
- * Сначала яркость всех линий по первой, потом ключ вкл. Ключ числом не пишем:
- * иначе мост видит Channel при яркости 0 и гасит линию.
- */
+/** LED-удержание пишет агент (Auto-Change). В rules defineRule на канал роняет щит. */
 function emitDimHold(sol) {
   const dali = emitDaliRangeHold(sol, "ddim", "_bri", { min: 0, max: 100, step: 4, def: 40 });
-  const base = inputBase(sol.trigger);
   const long = press(sol.trigger, "Long");
-  const shortlong = press(sol.trigger, "Shortlong");
-  const loads = (sol.targets || []).map(pathOf).filter(Boolean);
-  if (!base || !long || !shortlong || !loads.length) return dali;
-  const autos = loads.map(autoChangeOf).filter(Boolean);
-  if (!autos.length) return dali;
-  const id = "desk_sol_" + sol.id;
-  const flag = "__dimSu_" + String(sol.id || "x").replace(/[^a-zA-Z0-9_]/g, "_");
-  const firstBri = brightnessOf(loads[0]);
-  const arm = [
-    firstBri
-      ? `      var __bri = Number(readValue(${esc(firstBri)}));`
-      : "      var __bri = 0;",
-    "      if (isNaN(__bri) || __bri < 0) __bri = 0;",
-    "      var __arm = __bri <= 0 ? 1 : __bri;",
-    ...loads.map((p) => {
-      const b = brightnessOf(p);
-      return b ? `      wbActuatorSet(${esc(b)}, __arm, ${esc(id)}, 50);` : "";
-    }).filter(Boolean),
-    ...loads
-      .filter((p) => isLedChannelPath(p))
-      .map((p) => `      wbActuatorSet(${esc(p)}, true, ${esc(id)}, 50);`),
-  ].join("\n");
-  const writeAc = (val, pad) =>
-    autos.map((p) => `${pad}wbActuatorSet(${esc(p)}, ${val}, ${esc(id)}, 50);`).join("\n");
-  const led = [
-    `defineRule(${esc(id + "_dim_up")}, {`,
-    `  whenChanged: ${esc(long)},`,
-    "  then: function () {",
-    "    try {",
-    `      if (global.__proto__[${esc(flag)}]) return;`,
-    arm,
-    "      if (__bri >= 100) {",
-    writeAc(AC_DEC, "        "),
-    "      } else {",
-    writeAc(AC_INC, "        "),
-    "      }",
-    "    } catch (e) { if (typeof wbRuleGuardCatch === 'function') wbRuleGuardCatch(" + esc(id + "_dim_up") + ", e); }",
-    "  }",
-    "});",
-    "",
-    `defineRule(${esc(id + "_dim_dn")}, {`,
-    `  whenChanged: ${esc(shortlong)},`,
-    "  then: function () {",
-    "    try {",
-    `      global.__proto__[${esc(flag)}] = 1;`,
-    "      setTimeout(function () { global.__proto__[" + esc(flag) + "] = 0; }, 450);",
-    arm,
-    writeAc(AC_DEC, "      "),
-    "    } catch (e) { if (typeof wbRuleGuardCatch === 'function') wbRuleGuardCatch(" + esc(id + "_dim_dn") + ", e); }",
-    "  }",
-    "});",
-    "",
-    `defineRule(${esc(id + "_dim_stop")}, {`,
-    `  whenChanged: ${esc(base)},`,
-    "  then: function () {",
-    "    try {",
-    `      if (wbIsOn(readValue(${esc(base)}))) return;`,
-    writeAc(AC_STOP, "      "),
-    "    } catch (e) { if (typeof wbRuleGuardCatch === 'function') wbRuleGuardCatch(" + esc(id + "_dim_stop") + ", e); }",
-    "  }",
-    "});",
-  ].join("\n");
-  return dali ? dali + "\n" + led : led;
+  const loads = (sol.targets || []).map(pathOf).filter((p) => isLedChannelPath(p));
+  if (!long || !loads.length) return dali;
+  const stub =
+    "// дим LED в агенте, Auto-Change не defineRule\n" +
+    "// long/shortlong → Channel Auto-Change\n" +
+    "// when " +
+    long +
+    "\n";
+  return dali ? dali + "\n" + stub : stub;
 }
 
 export function isDeskLightSolution(sol) {

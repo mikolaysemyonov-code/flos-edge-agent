@@ -29,6 +29,12 @@ function parseTitles(src) {
   return titles;
 }
 
+function relayBlock(core) {
+  const untilEnd = blockBetween(core, "var relaysConfig", "// fl_rt_map_end");
+  if (/vSw:/.test(untilEnd)) return untilEnd;
+  return blockBetween(core, "var relaysConfig", "dimmersConfig.forEach");
+}
+
 function cellsInRules(src) {
   const ids = new Set();
   const re = /form_logic_os(?:\/|"\]\[")(d_[A-Za-z0-9_]+)/g;
@@ -51,7 +57,7 @@ function pathsInRules(src) {
 export function deskHaPouredLoads(coreSrc) {
   const core = String(coreSrc || "");
   const dimmers = parseRows(blockBetween(core, "var dimmersConfig", "var relaysConfig"), "dimmer");
-  const relays = parseRows(blockBetween(core, "var relaysConfig", "dimmersConfig.forEach"), "relay");
+  const relays = parseRows(relayBlock(core), "relay");
   return [...dimmers, ...relays].filter((row) => !/^(Curtain|Actuator)\s/i.test(row.controlId));
 }
 
@@ -60,7 +66,7 @@ export function deskHaLights(coreSrc, rulesSrc) {
   const core = String(coreSrc || "");
   const rules = String(rulesSrc || "");
   const dimmers = parseRows(blockBetween(core, "var dimmersConfig", "var relaysConfig"), "dimmer");
-  const relays = parseRows(blockBetween(core, "var relaysConfig", "dimmersConfig.forEach"), "relay");
+  const relays = parseRows(relayBlock(core), "relay");
   const byCell = new Map();
   const byPath = new Map();
   for (const row of [...dimmers, ...relays]) {

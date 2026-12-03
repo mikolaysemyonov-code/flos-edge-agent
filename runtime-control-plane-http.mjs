@@ -4,6 +4,7 @@
  */
 
 import { execSync } from "node:child_process";
+import os from "node:os";
 import { deskGateAllows, readDeskGate } from "./runtime-desk-gate.mjs";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -355,6 +356,47 @@ export function proveWbRulesEngine(opts = {}) {
   };
 }
 
+let restartTimer = null;
+let loadWatchTimer = null;
+
+export function resetScheduledWbRulesRestart() {
+  if (restartTimer) clearTimeout(restartTimer);
+  restartTimer = null;
+  if (loadWatchTimer) clearInterval(loadWatchTimer);
+  loadWatchTimer = null;
+}
+
+export function scheduleWbRulesRestart(opts = {}) {
+  const delayMs = Number.isFinite(Number(opts.delayMs)) ? Number(opts.delayMs) : 25_000;
+  const loadLimit = Number(opts.loadLimit) > 0 ? Number(opts.loadLimit) : 5;
+  const watchMs = Number(opts.watchMs) > 0 ? Number(opts.watchMs) : 45_000;
+  const loadNow = typeof opts.loadNow === "function" ? opts.loadNow : () => os.loadavg()[0];
+  if (restartTimer) clearTimeout(restartTimer);
+  restartTimer = setTimeout(() => {
+    restartTimer = null;
+    restartWbRules();
+    const started = Date.now();
+    if (loadWatchTimer) clearInterval(loadWatchTimer);
+    loadWatchTimer = setInterval(() => {
+      const load = Number(loadNow()) || 0;
+      if (load > loadLimit) {
+        clearInterval(loadWatchTimer);
+        loadWatchTimer = null;
+        console.warn("[runtime-control-plane] load", load, ">", loadLimit, "rollback");
+        rollbackToPreviousBackup().catch((err) =>
+          console.warn("[runtime-control-plane] rollback after load:", err?.message ?? err),
+        );
+        return;
+      }
+      if (Date.now() - started >= watchMs) {
+        clearInterval(loadWatchTimer);
+        loadWatchTimer = null;
+      }
+    }, 5_000);
+  }, delayMs);
+  return { deferred: true, delayMs };
+}
+
 export function restartWbRules() {
   // pid:host + privileged: systemctl на host; иначе nsenter в PID 1 (Wiren Board).
   const cmds = [
@@ -444,8 +486,27 @@ export function applyShardBundle(shards, loadOrder, revisionId, options = {}) {
   }
 
   writeReleaseHash(revisionId);
+  if (options.restart === false) {
+    return { deployDir, ackCount, deployMode: "shards", restarted: false, deferredRestart: false };
+  }
+  if (options.restart === "debounce") {
+    const sch = scheduleWbRulesRestart({
+      delayMs: options.restartDelayMs,
+      loadLimit: options.loadLimit,
+      watchMs: options.loadWatchMs,
+      loadNow: options.loadNow,
+    });
+    return {
+      deployDir,
+      ackCount,
+      deployMode: "shards",
+      restarted: false,
+      deferredRestart: true,
+      restartDelayMs: sch.delayMs,
+    };
+  }
   const restarted = restartWbRules();
-  return { deployDir, ackCount, deployMode: "shards", restarted: restarted != null };
+  return { deployDir, ackCount, deployMode: "shards", restarted: restarted != null, deferredRestart: false };
 }
 
 /** Heartbeat snapshot: ids on disk, no bodies. */
@@ -776,6 +837,7 @@ export async function handleRuntimeDeskPour(req, res) {
       backupCurrentStateBeforeApply();
       result = applyShardBundle(pkg.shards, pkg.loadOrder, pkg.revisionId, {
         preserveOtherShards: true,
+        restart: "debounce",
       });
       recordRelease({
         revisionId: pkg.revisionId,
@@ -805,9 +867,11 @@ export async function handleRuntimeDeskPour(req, res) {
     );
     const wroteDisk = Boolean(pkg.shards?.length);
     const diskOk = wroteDisk ? disk.ok === true : true;
-    const engine = wroteDisk
-      ? proveWbRulesEngine({ restarted: result.restarted === true })
-      : { accepted: true, active: false, syntaxError: false, timersReset: false, reason: "no_write" };
+    const engine = !wroteDisk
+      ? { accepted: true, active: false, syntaxError: false, timersReset: false, reason: "no_write" }
+      : result.deferredRestart
+        ? { accepted: true, active: true, syntaxError: false, timersReset: false, reason: "restart_deferred" }
+        : proveWbRulesEngine({ restarted: result.restarted === true });
     const pourOk = diskOk && engine.accepted === true;
     const pourError = !diskOk ? "disk_mismatch" : !engine.accepted ? engine.reason : undefined;
     jsonWrite(res, pourOk ? 200 : 409, {
@@ -819,6 +883,8 @@ export async function handleRuntimeDeskPour(req, res) {
       ackCount: result.ackCount,
       deployMode: result.deployMode,
       restarted: result.restarted,
+      deferredRestart: result.deferredRestart === true,
+      restartDelayMs: result.restartDelayMs || null,
       emittedSolutions: pkg.emittedSolutions,
       solutionIds: pkg.solutionIds || solutionIds,
       namedCount: pkg.namedCount,
