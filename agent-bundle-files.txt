@@ -37,6 +37,7 @@ runtime-desk-pour-occupancy.mjs
 runtime-desk-pour-scene-loop.mjs
 runtime-desk-pour-cron-loop.mjs
 runtime-desk-pour-audio-loop.mjs
+runtime-desk-pour-master.mjs
 runtime-desk-pour-thermostat.mjs
 runtime-desk-pour-light.mjs
 runtime-desk-pour-scenes.mjs

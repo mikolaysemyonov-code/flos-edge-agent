@@ -2,7 +2,7 @@
  * Климат со стола: в rules только stub. Bang-bang — агент.
  * Уставка — ячейка form_logic_os (HA / щит), не generic_thermostat на то же K.
  */
-import { liveDeskDeviceKey } from "./runtime-desk-rules-marks.mjs";
+import { physPath } from "./runtime-desk-pour-core.mjs";
 import { deskThermostatCellId, isDeskHeatThermostat } from "./runtime-desk-pour-thermostat.mjs";
 import { readDeskDocument } from "./runtime-desk-marking.mjs";
 
@@ -24,7 +24,7 @@ export const DESK_CLIMATE_IDS = new Set([
 
 function pathOf(c) {
   if (!c?.deviceTopicKey || !c?.controlId) return "";
-  return liveDeskDeviceKey(c.deviceTopicKey) + "/" + String(c.controlId).trim();
+  return physPath(c.deviceTopicKey, c.controlId);
 }
 
 function mqttCtl(path) {

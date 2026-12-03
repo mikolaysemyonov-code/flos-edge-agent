@@ -11,16 +11,11 @@ import { emitDeskLight, isDeskLightSolution } from "./runtime-desk-pour-light.mj
 import { emitDeskScene, isDeskSceneSolution } from "./runtime-desk-pour-scenes.mjs";
 import { emitDeskVavHelper, emitDeskVavSolution, isDeskVavSolution } from "./runtime-desk-pour-vav.mjs";
 import { emitDeskAudio, isDeskAudioSolution } from "./runtime-desk-pour-audio.mjs";
+import { emitDeskMaster, isDeskMasterSolution } from "./runtime-desk-pour-master.mjs";
 import { lintDeskPour } from "./runtime-desk-pour-lint.mjs";
 
 const DESK_PREFIX = "desk_sol_";
-const SUPPORTED = new Set([
-  "light_button_toggle",
-  "light_all_off",
-  "master_power_off_restore",
-  "socket_button_toggle",
-  "custom_control_task",
-]);
+const SUPPORTED = new Set(["light_button_toggle", "socket_button_toggle"]);
 
 function esc(s) {
   return JSON.stringify(String(s ?? ""));
@@ -38,20 +33,12 @@ function buttonWhen(trig, kind) {
   return dev + "/" + cid;
 }
 
-function triggerWhen(trig) {
-  return buttonWhen(trig, "Short");
-}
-
 function pressKind(sol) {
   const p = String(sol?.params?.press || "single").toLowerCase();
   if (p === "double") return "Double";
   if (p === "long") return "Long";
   if (p === "shortlong") return "Shortlong";
   return "Short";
-}
-
-function longWhen(trig) {
-  return buttonWhen(trig, "Long");
 }
 
 const RULE_SUFFIXES = [
@@ -194,90 +181,6 @@ function emitToggle(sol) {
   });
 }
 
-function emitAllOff(sol) {
-  const id = DESK_PREFIX + sol.id + "_alloff";
-  const when = longWhen(sol.trigger);
-  const loads = (sol.targets || []).map(pathOf).filter(Boolean);
-  if (!when || !loads.length) return "";
-  const sets = loads.map((p) => virtualAssign(virtCell(p), "false")).join("\n");
-  return deskEmitRule(id, when, sets, {
-    pressEdge: !/Press Counter|\scounter$/i.test(when),
-  });
-}
-
-/** Short: snapshot levels → OFF; next short: restore. */
-function emitMasterOffRestore(sol) {
-  const id = DESK_PREFIX + sol.id + "_offrestore";
-  const when = triggerWhen(sol.trigger);
-  const loads = (sol.targets || []).map(pathOf).filter(Boolean);
-  if (!when || !loads.length) return "";
-  const flag = "_desk_offrest_" + String(sol.id || "").replace(/[^a-zA-Z0-9_]/g, "_");
-  const snap = flag + "_snap";
-  const save = loads
-    .map((p) => {
-      const cell = virtCell(p);
-      const lines = [
-        `        ${snap}[${esc(cell)}] = wbIsOn(readValue(${esc("form_logic_os/" + cell)}));`,
-      ];
-      if (/\/Channel \d+$/i.test(p)) {
-        lines.push(
-          `        ${snap}[${esc(cell + "_bri")}] = Number(readValue(${esc("form_logic_os/" + cell + "_bri")}));`,
-        );
-      }
-      return lines.join("\n");
-    })
-    .join("\n");
-  const off = loads.map((p) => "  " + virtualAssign(virtCell(p), "false")).join("\n");
-  const restore = loads
-    .map((p) => {
-      const cell = virtCell(p);
-      const lines = [];
-      if (/\/Channel \d+$/i.test(p)) {
-        lines.push(
-          `        if (${snap}[${esc(cell)}]) {`,
-          `          var __b = Number(${snap}[${esc(cell + "_bri")}]);`,
-          `          if (isNaN(__b) || __b <= 0) __b = 100; if (__b > 100) __b = 100;`,
-          `          dev["form_logic_os"][${esc(cell + "_bri")}] = __b;`,
-          `        }`,
-        );
-      }
-      lines.push(`        dev["form_logic_os"][${esc(cell)}] = ${snap}[${esc(cell)}] ? true : false;`);
-      return lines.join("\n");
-    })
-    .join("\n");
-  return deskEmitRule(
-    id,
-    when,
-    [
-      `      if (!${flag}) {`,
-      save,
-      off,
-      `        ${flag} = true;`,
-      "      } else {",
-      restore,
-      `        ${flag} = false;`,
-      "      }",
-    ].join("\n"),
-    {
-      pressEdge: true,
-      prelude: `  var ${flag} = false;\n  var ${snap} = {};`,
-    },
-  );
-}
-
-function emitCustomSet(sol) {
-  const id = DESK_PREFIX + sol.id + "_set";
-  const when = triggerWhen(sol.trigger);
-  const loads = (sol.targets || []).map(pathOf).filter(Boolean);
-  if (!when || !loads.length) return "";
-  const val = Number(sol?.params?.val);
-  const payload = Number.isFinite(val) ? val : 1;
-  const sets = loads
-    .map((p) => `      wbActuatorSet(${esc(p)}, ${payload}, ${esc(id)}, 55);`)
-    .join("\n");
-  return deskEmitRule(id, when, sets, { pressEdge: true });
-}
-
 export function supportedDeskSolution(sol) {
   const row = canonSol(sol);
   const sid = String(row?.solutionId || "");
@@ -288,6 +191,7 @@ export function supportedDeskSolution(sol) {
     isDeskCronSolution(row) ||
     isDeskLightSolution(row) ||
     isDeskSceneSolution(row) ||
+    isDeskMasterSolution(row) ||
     isDeskVavSolution(row) ||
     isDeskAudioSolution(row)
   );
@@ -297,16 +201,13 @@ function emitOne(sol) {
   const row = canonSol(sol);
   if (!supportedDeskSolution(row)) return "";
   if (isDeskVavSolution(row)) return emitDeskVavSolution(row);
-  const sid = String(row.solutionId || "");
   if (isDeskClimateSolution(row)) return emitDeskClimate(row);
   if (isDeskAstroSolution(row)) return emitDeskAstro(row);
   if (isDeskCronSolution(row)) return emitDeskCron(row);
   if (isDeskLightSolution(row)) return emitDeskLight(row);
   if (isDeskSceneSolution(row)) return emitDeskScene(row);
   if (isDeskAudioSolution(row)) return emitDeskAudio(row);
-  if (sid === "light_all_off") return emitAllOff(row);
-  if (sid === "master_power_off_restore") return emitMasterOffRestore(row);
-  if (sid === "custom_control_task") return emitCustomSet(row);
+  if (isDeskMasterSolution(row)) return emitDeskMaster(row);
   return emitToggle(row);
 }
 

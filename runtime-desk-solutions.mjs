@@ -7,6 +7,7 @@ import { isDeskDeviceKey, patchDeskDocument, readDeskDocument, withShelfChannelC
 import { DESK_ASTRO_IDS } from "./runtime-desk-pour-astro.mjs";
 import { DESK_CRON_IDS } from "./runtime-desk-pour-cron.mjs";
 import { exclusiveDeskCards, isLoadControl } from "./runtime-desk-rules-marks.mjs";
+import { DESK_OCCUPANCY_IDS } from "./runtime-desk-pour-occupancy.mjs";
 
 function isPourLoad(controlId) {
   const c = String(controlId ?? "").trim();
@@ -235,7 +236,7 @@ export const DESK_SOLUTION_CARDS = [
       { key: "staleSec", label: "Нет данных — стоп через", unit: "сек", def: 900 },
     ],
   }),
-  M("radiator_comfort", "Климат", "Радиатор / серво 24 В", "MSW температура комнаты → MR6C рвёт или подаёт 24 В на серво. NC: ON = 24 В = греет.", {
+  M("radiator_comfort", "Климат", "Радиатор / серво 24 В", "MSW или 1-Wire температура комнаты → реле 24 В на серво. NC: ON = 24 В = греет.", {
     loadKind: "heat",
     fields: [
       HA_LABEL_FIELD,
@@ -317,7 +318,8 @@ export const DESK_SOLUTION_CARDS = [
       { key: "minOff", label: "Мин. пауза", unit: "сек", def: 180 },
     ],
   }),
-  L("vent_vav_zone", "Климат", "Зона VAV (комната)", "CO₂ комнаты → заслонка 0–10 В. Укажите ту же «систему», что у вентилятора (ПУ-1 / ПУ-2).", {
+  L("vent_vav_zone", "Климат", "Зона VAV (комната)", "CO₂ комнаты → заслонка 0–10 В. Пока не льём на 1 ГБ: setInterval в rules.", {
+    pour: false,
     loadKind: "damper",
     fields: [
       {
@@ -337,7 +339,8 @@ export const DESK_SOLUTION_CARDS = [
       { key: "ymax", label: "Макс. открытие заслонки", unit: "%", def: 100 },
     ],
   }),
-  L("vent_vav_fan", "Климат", "Вентилятор VAV (Max-Selector)", "Скорость = max(зон этой системы). Покой: сначала держим мин. скорость, потом 0% (выдержка — антитактование).", {
+  L("vent_vav_fan", "Климат", "Вентилятор VAV (Max-Selector)", "Скорость = max(зон этой системы). Пока не льём на 1 ГБ: setInterval в rules.", {
+    pour: false,
     needTrig: false,
     noTrigHint: "Зоны",
     noTrigNote: "Скорость берётся из зон VAV с той же системой. Выберите AO вентилятора этой приточки.",
@@ -380,7 +383,7 @@ export const DESK_SOLUTION_CARDS = [
       { key: "staleSec", label: "Нет данных — стоп через", unit: "сек", def: 900 },
     ],
   }),
-  M("warm_floor_electric_comfort", "Климат", "Тёплый пол электрический", "После пропадания щита: если «нагрев» ON и t < уставки — снова греет. Лето: выключи «нагрев» — пол не стартует. 22±1, нет данных → OFF.", {
+  M("warm_floor_electric_comfort", "Климат", "Тёплый пол электрический", "Датчик: MSW или 1-Wire. Если «нагрев» ON и t < уставки — греет. Лето: выключи «нагрев». Нет данных → OFF.", {
     loadKind: "floor",
     fields: [
       HA_LABEL_FIELD,
@@ -597,7 +600,14 @@ export const DESK_CONTINUOUS_CARD_IDS = new Set([
   "stair_light_motion",
   "light_reed_on",
   "ac_cool_comfort",
+  "ac_window_off",
   "thermostat_simple_vd",
+  "radiator_comfort",
+  "warm_floor_comfort",
+  "warm_floor_electric_comfort",
+  "warm_floor_water_comfort",
+  "humidifier_low",
+  "weather_climate_link",
   "vent_humidity",
   "vent_humidity_motion",
   "vent_co2",
@@ -689,11 +699,14 @@ export function findContinuousOutputClash(solutions) {
 export function findScheduleOutputClash(solutions) {
   const by = new Map();
   for (const s of solutions || []) {
-    const kind = DESK_CONTINUOUS_CARD_IDS.has(s?.solutionId)
-      ? "c"
-      : DESK_CRON_IDS.has(s?.solutionId) || DESK_ASTRO_IDS.has(s?.solutionId)
-        ? "k"
-        : "";
+    const sid = s?.solutionId;
+    const kind = DESK_OCCUPANCY_IDS.has(sid)
+      ? ""
+      : DESK_CONTINUOUS_CARD_IDS.has(sid)
+        ? "c"
+        : DESK_CRON_IDS.has(sid) || DESK_ASTRO_IDS.has(sid)
+          ? "k"
+          : "";
     if (!kind) continue;
     const id = String(s.id || s.solutionId || "");
     for (const t of Array.isArray(s.targets) ? s.targets : []) {

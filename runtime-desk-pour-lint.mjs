@@ -7,12 +7,8 @@ import { DESK_CRON_IDS } from "./runtime-desk-pour-cron.mjs";
 import { DESK_SCENE_IDS } from "./runtime-desk-pour-scenes.mjs";
 import { DESK_OCCUPANCY_IDS } from "./runtime-desk-pour-occupancy.mjs";
 import { DESK_AUDIO_IDS } from "./runtime-desk-pour-audio.mjs";
-export const DESK_WB_RULES_POUR_IDS = new Set([
-  "light_button_toggle",
-  "socket_button_toggle",
-  "light_all_off",
-  "master_power_off_restore",
-]);
+import { DESK_MASTER_IDS } from "./runtime-desk-pour-master.mjs";
+export const DESK_WB_RULES_POUR_IDS = new Set(["light_button_toggle", "socket_button_toggle"]);
 
 export const DESK_AGENT_STUB_POUR_IDS = new Set([
   "scene_astro_on",
@@ -23,6 +19,7 @@ export const DESK_AGENT_STUB_POUR_IDS = new Set([
   ...DESK_SCENE_IDS,
   ...DESK_OCCUPANCY_IDS,
   ...DESK_AUDIO_IDS,
+  ...DESK_MASTER_IDS,
 ]);
 
 export function lintDeskPourSolutions(sols) {
