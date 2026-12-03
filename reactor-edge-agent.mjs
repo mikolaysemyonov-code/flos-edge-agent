@@ -48,7 +48,7 @@ import {
 } from "./wb-rules-journal-incidents.mjs";
 
 /** Одна строка в heartbeat и snapshot — иначе UI врёт версией. */
-const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-383";
+const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-384";
 
 /** Prefer `FLOS_*` (FL OS); fall back to legacy `REACTOR_*` for existing deployments. */
 function env(primary, legacy) {
@@ -1630,6 +1630,8 @@ function pruneMirrorControlsForOfflineDevice(deviceTopicKey) {
 
 function ingestMqttMirrorMessage(topic, buf) {
   const normalized = String(topic).replace(/^\/+/, "/").replace(/^([^/])/, "/$1");
+  mqttMirrorState.connected = true;
+  if (mqttMirrorState.acceptIngest === false || Date.now() < mqttMirrorQuietUntilMs) return;
   const haParts = normalized.split("/").filter(Boolean);
   if (haParts[0] === "homeassistant") {
     try {
@@ -1672,8 +1674,6 @@ function ingestMqttMirrorMessage(topic, buf) {
   } catch {
     /* ignore */
   }
-  mqttMirrorState.connected = true;
-  if (mqttMirrorState.acceptIngest === false || Date.now() < mqttMirrorQuietUntilMs) return;
   const parts = normalized.split("/").filter(Boolean);
   const importedAt = new Date().toISOString();
   mqttMirrorState.lastMsgAt = importedAt;

@@ -398,7 +398,7 @@ fi
 
 echo "[flos-edge-agent] жду http://127.0.0.1:18081/runtime/health…"
 HEALTH_OK=0
-for _ in $(seq 1 45); do
+for _ in $(seq 1 90); do
   if curl -fsS --max-time 2 "http://127.0.0.1:18081/runtime/health" 2>/dev/null | grep -q '"ok"'; then
     HEALTH_OK=1
     break
