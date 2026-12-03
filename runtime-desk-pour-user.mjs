@@ -11,6 +11,7 @@ import { emitDeskLight, isDeskLightSolution } from "./runtime-desk-pour-light.mj
 import { emitDeskScene, isDeskSceneSolution } from "./runtime-desk-pour-scenes.mjs";
 import { emitDeskVavHelper, emitDeskVavSolution, isDeskVavSolution } from "./runtime-desk-pour-vav.mjs";
 import { emitDeskAudio, isDeskAudioSolution } from "./runtime-desk-pour-audio.mjs";
+import { lintDeskUserJs } from "./runtime-desk-pour-lint.mjs";
 
 const DESK_PREFIX = "desk_sol_";
 const SUPPORTED = new Set([
@@ -348,11 +349,13 @@ export function mergeDeskSolutionsIntoUser(userSrc, solutions, opts = {}) {
     const base = stripDeskRules(userSrc);
     const chunks = chunksFor(list, { helper: true });
     const content = joinUser(base, chunks);
+    const lint = lintDeskUserJs(chunks.join("\n"));
     return {
       content,
       emitted: chunks.filter((c) => !c.startsWith("// desk_sol_owner:__vav\n") && !c.startsWith("// desk_sol_owner:__astro\n")).length,
       changed: content.trim() !== String(userSrc || "").trim(),
       solutionIds: list.map((s) => String(s.id)),
+      lint,
     };
   }
   const targets = list.filter((s) => onlyIds.includes(String(s.id)));
@@ -375,10 +378,12 @@ export function mergeDeskSolutionsIntoUser(userSrc, solutions, opts = {}) {
   } else {
     content = content ? content.replace(/\s*$/, "") + "\n" : "";
   }
+  const lint = lintDeskUserJs(chunks.join("\n"));
   return {
     content,
     emitted: chunks.filter((c) => !c.startsWith("// desk_sol_owner:__vav\n") && !c.startsWith("// desk_sol_owner:__astro\n")).length,
     changed: content.trim() !== String(userSrc || "").trim(),
     solutionIds: targets.map((s) => String(s.id)),
+    lint,
   };
 }

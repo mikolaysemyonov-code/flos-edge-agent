@@ -284,6 +284,20 @@ export function buildDeskPourPackage(scopeRaw = "all", opts = {}) {
     const sols = listDeskSolutions().filter(supportedDeskSolution);
     const user = mergeDeskSolutionsIntoUser(userSrc, sols, onlyIds.length ? { onlyIds } : {});
     pouredSolutionIds = user.solutionIds || [];
+    if (user.lint && user.lint.ok === false) {
+      return {
+        ok: false,
+        canPour: false,
+        canPourNames: false,
+        canPourRules: false,
+        reason: "заливка опасна для щита: " + (user.lint.errors || []).join(", "),
+        error: "pour_unsafe",
+        scope,
+        shards: [],
+        loadOrder: [],
+        solutionIds: pouredSolutionIds,
+      };
+    }
     if (user.changed) {
       shards.push({ filename: "40_rules_user.js", content: user.content });
       emittedSolutions = user.emitted;

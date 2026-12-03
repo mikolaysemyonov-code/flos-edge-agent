@@ -36,6 +36,9 @@ runtime-desk-pour-light.mjs
 runtime-desk-pour-scenes.mjs
 runtime-desk-pour-cron.mjs
 runtime-desk-pour-astro.mjs
+runtime-desk-pour-curtain.mjs
+runtime-desk-pour-lint.mjs
+runtime-desk-pour-dali-hold.mjs
 runtime-desk-actuate.mjs
 runtime-desk-key-scan.mjs
 runtime-desk-walk.mjs

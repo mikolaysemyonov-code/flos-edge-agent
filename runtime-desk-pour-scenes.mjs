@@ -116,31 +116,18 @@ function emitCurtain(sol, kind) {
   return deskEmitRule(id, when, lines.join("\n"), { pressEdge: true });
 }
 
-/** Двойное: открыть, ещё раз — закрыть. Latch в скрипте: привод не держит состояние. */
+/** Дабл-штора пишет агент (MQTT). В rules только метка. */
 function emitCurtainToggle(sol) {
   const when = triggerWhen(sol.trigger, pressKind(sol));
   const loads = (sol.targets || []).map(pathOf).filter(Boolean);
   if (!when || !loads.length) return "";
-  const id = "desk_sol_" + sol.id + "_curt";
-  const latch = "_desk_curt_" + String(sol.id || "").replace(/[^a-zA-Z0-9_]/g, "_");
-  const lines = [
-    `      ${latch} = !${latch};`,
-    `      var __open = ${latch};`,
-  ];
-  for (const p of loads) {
-    const open = p.replace(/ Close$/i, " Open");
-    const close = open.replace(/ Open$/i, " Close");
-    if (close !== open) {
-      lines.push(`      if (__open) wbActuatorSet(${esc(open)}, 1, ${esc(id)}, 55);`);
-      lines.push(`      else wbActuatorSet(${esc(close)}, 1, ${esc(id)}, 55);`);
-    } else {
-      lines.push(`      wbActuatorSet(${esc(open)}, 1, ${esc(id)}, 55);`);
-    }
-  }
-  return deskEmitRule(id, when, lines.join("\n"), {
-    pressEdge: true,
-    prelude: `  var ${latch} = false;`,
-  });
+  const id = String(sol.id || "").trim();
+  return (
+    "// штора в агенте, не defineRule (Open+Close / preventsyield)\n" +
+    "// дабл → один MQTT Open или Close\n" +
+    (id ? "// карточка " + id + "\n" : "") +
+    "// when " + when + "\n"
+  );
 }
 
 /** Замок — жест кнопки, не уровень входа. Счётчик не читаем через wbIsOn. */

@@ -19,11 +19,11 @@ case "$cmd" in
     echo "[flos] файлы на диске. Чтобы применить: flos upgrade"
     ;;
   upgrade)
-    echo "[flos] upgrade: качаю $REF с GitHub и пересобираю контейнер…"
-    run_remote --upgrade-only "$@"
+    echo "[flos] upgrade: качаю $REF с GitHub; на 1 ГБ — docker cp без --build…"
+    run_remote --upgrade-only --no-build "$@"
     ;;
   -h|--help|help|"")
-    echo "flos upgrade   скачать свежий агент с GitHub и пересобрать контейнер"
+    echo "flos upgrade   скачать GitHub; на 1 ГБ — docker cp без --build"
     echo "flos update    только скачать файлы, контейнер не трогать"
     echo "Это не прошивка WB и не заливка wb-rules — только агент FLOS."
     ;;

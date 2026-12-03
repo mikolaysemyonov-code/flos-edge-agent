@@ -24,6 +24,7 @@ DO_CLONE=false
 UPGRADE_ONLY=false
 FETCH_ONLY=false
 APPLY_ONLY=false
+NO_BUILD=false
 DO_FRESH=false
 DO_UNINSTALL=false
 CLOUD_URL="${FLOS_CLOUD_BASE_URL:-}"
@@ -54,6 +55,7 @@ while [[ $# -gt 0 ]]; do
     --fresh) DO_FRESH=true; shift ;;
     --uninstall) DO_UNINSTALL=true; shift ;;
     --upgrade-only|--apply-only) UPGRADE_ONLY=true; shift ;;
+    --no-build) NO_BUILD=true; shift ;;
     --fetch-only) FETCH_ONLY=true; UPGRADE_ONLY=true; shift ;;
     --git-ref) GIT_REF="${2:-}"; shift 2 ;;
     --agent-dir) AGENT_DIR="${2:-}"; shift 2 ;;
@@ -239,7 +241,7 @@ ensure_agent_files() {
 # Не поднимать Restarting-контейнер, если GitHub/tip отдал JS без модуля в образе.
 assert_field_image_complete() {
   local missing=0
-  for f in runtime-rules-inventory.mjs wb-rules-journal-incidents.mjs runtime-control-plane-http.mjs runtime-desk-http.mjs runtime-desk-shelves.mjs runtime-desk-dali.mjs runtime-desk-dali-rpc.mjs runtime-desk-ecler.mjs runtime-desk-ecler-rpc.mjs runtime-desk-ecler-setup.mjs runtime-desk-pour-thermostat.mjs runtime-desk-pour-audio.mjs runtime-desk-ha-raw.mjs runtime-desk-ha-bridge.mjs runtime-desk-marking.mjs runtime-desk-groups.mjs runtime-desk-solutions.mjs runtime-desk-rules-marks.mjs runtime-desk-releases.mjs runtime-desk-pour.mjs runtime-desk-pour-core.mjs runtime-desk-pour-user.mjs runtime-desk-pour-climate.mjs runtime-desk-pour-light.mjs runtime-desk-pour-scenes.mjs runtime-desk-pour-cron.mjs runtime-desk-pour-astro.mjs runtime-desk-actuate.mjs runtime-desk-key-scan.mjs runtime-desk-passport.mjs runtime-desk-links-sheet.mjs runtime-desk-line-beacon.mjs runtime-desk-health.mjs runtime-desk-audit.mjs runtime-desk-pour-vav.mjs runtime-desk-field-cert.mjs runtime-desk-pour-stale.mjs runtime-desk-pour-mqtt.mjs desk.html desk.css desk.js reactor-edge-agent.mjs Dockerfile agent-bundle-files.txt; do
+  for f in runtime-rules-inventory.mjs wb-rules-journal-incidents.mjs runtime-control-plane-http.mjs runtime-desk-http.mjs runtime-desk-shelves.mjs runtime-desk-dali.mjs runtime-desk-dali-rpc.mjs runtime-desk-ecler.mjs runtime-desk-ecler-rpc.mjs runtime-desk-ecler-setup.mjs runtime-desk-pour-thermostat.mjs runtime-desk-pour-audio.mjs runtime-desk-ha-raw.mjs runtime-desk-ha-bridge.mjs runtime-desk-marking.mjs runtime-desk-groups.mjs runtime-desk-solutions.mjs runtime-desk-rules-marks.mjs runtime-desk-releases.mjs runtime-desk-pour.mjs runtime-desk-pour-core.mjs runtime-desk-pour-user.mjs runtime-desk-pour-climate.mjs runtime-desk-pour-light.mjs runtime-desk-pour-scenes.mjs runtime-desk-pour-cron.mjs runtime-desk-pour-astro.mjs runtime-desk-pour-curtain.mjs runtime-desk-pour-lint.mjs runtime-desk-pour-dali-hold.mjs runtime-desk-actuate.mjs runtime-desk-key-scan.mjs runtime-desk-passport.mjs runtime-desk-links-sheet.mjs runtime-desk-line-beacon.mjs runtime-desk-health.mjs runtime-desk-audit.mjs runtime-desk-pour-vav.mjs runtime-desk-field-cert.mjs runtime-desk-pour-stale.mjs runtime-desk-pour-mqtt.mjs desk.html desk.css desk.js reactor-edge-agent.mjs Dockerfile agent-bundle-files.txt; do
     if [[ ! -s "$AGENT_DIR/$f" ]]; then
       echo "[flos-edge-agent] ERROR: нет $AGENT_DIR/$f — не собираю дырявый образ." >&2
       missing=1
@@ -322,6 +324,38 @@ repair_docker_buildkit() {
   done
 }
 
+patch_js_into_container() {
+  echo "[flos-edge-agent] копирую JS в живой контейнер (без docker --build)…"
+  local f
+  while IFS= read -r f; do
+    [[ "$f" == \#* || -z "$f" ]] && continue
+    [[ -f "$AGENT_DIR/$f" ]] || continue
+    case "$f" in
+      *.mjs|*.js|*.html|*.css|*.json)
+        docker cp "$AGENT_DIR/$f" "flos-edge-agent:/app/$f" || return 1
+        ;;
+    esac
+  done < "$AGENT_DIR/agent-bundle-files.txt"
+  if [[ -d "$AGENT_DIR/lib" ]]; then
+    docker cp "$AGENT_DIR/lib/." "flos-edge-agent:/app/lib/" || return 1
+  fi
+  docker restart flos-edge-agent
+}
+
+SKIP_COMPOSE=false
+MEM_KB="$(awk '/MemTotal/{print $2}' /proc/meminfo 2>/dev/null || echo 9999999)"
+if docker ps --filter name=flos-edge-agent --format '{{.Names}}' | grep -q '^flos-edge-agent$'; then
+  if [[ "$NO_BUILD" == "true" ]] || [[ "$MEM_KB" -lt 1600000 ]]; then
+    if patch_js_into_container; then
+      echo "[flos-edge-agent] контейнер перезапущен без сборки (MemTotal=${MEM_KB} kB)"
+      SKIP_COMPOSE=true
+    else
+      echo "[flos-edge-agent] WARN: docker cp не вышел — пробую compose" >&2
+    fi
+  fi
+fi
+
+if [[ "$SKIP_COMPOSE" != "true" ]]; then
 echo "[flos-edge-agent] docker compose up --build…"
 cd "$DATA_DIR"
 set +e
@@ -340,6 +374,7 @@ if [[ "$COMPOSE_RC" != "0" ]]; then
   # Не оставляем старый образ «как будто обновились» — иначе на щите залипает lan-desk-164.
   echo "[flos-edge-agent] ERROR: compose --build exit=$COMPOSE_RC — старый контейнер не трогаю. Смотрите лог выше." >&2
   exit "$COMPOSE_RC"
+fi
 fi
 # Never leave the field without a running agent after install/upgrade.
 if ! docker ps --filter name=flos-edge-agent --format '{{.Names}}' | grep -q '^flos-edge-agent$'; then

@@ -109,76 +109,26 @@ function daliVirtCells(paths) {
   return out;
 }
 
-/** Удержание MCM: шаг ячейки form_logic_os, wrap сам бьёт DAPC/DT8. */
+/** DALI-удержание пишет агент. В rules setInterval роняет щит. */
 function emitDaliRangeHold(sol, suffix, field, spec) {
   const base = inputBase(sol.trigger);
   const long = press(sol.trigger, "Long");
   const shortlong = press(sol.trigger, "Shortlong");
   const cells = daliVirtCells((sol.targets || []).map(pathOf).filter(Boolean));
   if (!base || !long || !shortlong || !cells.length) return "";
-  const id = "desk_sol_" + sol.id;
-  const timer = "_desk_dali_" + String(sol.id || "x").replace(/[^a-zA-Z0-9_]/g, "_");
-  const min = Number(spec.min);
-  const max = Number(spec.max);
-  const step = Number(spec.step);
-  const def = Number(spec.def);
-  const tick = (dir) => {
-    const n = dir === "inc" ? step : -step;
-    const apply = cells
-      .map((c) => {
-        const topic = JSON.stringify(c + field);
-        const sw = JSON.stringify(c);
-        return [
-          `          var __v = Number(readValue("form_logic_os/" + ${topic}));`,
-          `          if (isNaN(__v)) __v = ${def};`,
-          `          __v = __v + (${n});`,
-          `          if (__v < ${min}) __v = ${min};`,
-          `          if (__v > ${max}) __v = ${max};`,
-          `          dev["form_logic_os"][${topic}] = __v;`,
-          field === "_bri"
-            ? `          dev["form_logic_os"][${sw}] = __v > 0;`
-            : `          if (__v > 0) dev["form_logic_os"][${sw}] = true;`,
-        ].join("\n");
-      })
-      .join("\n");
-    return [
-      `      if (${timer}) { try { clearInterval(${timer}); } catch (_c) {} ${timer} = 0; }`,
-      apply.replace(/^          /gm, "      "),
-      `      ${timer} = setInterval(function () {`,
-      "        try {",
-      apply,
-      "        } catch (_e) {}",
-      "      }, 180);",
-    ].join("\n");
-  };
-  return [
-    `var ${timer} = 0;`,
-    `defineRule(${esc(id + "_" + suffix + "_up")}, {`,
-    `  whenChanged: ${esc(long)},`,
-    "  then: function () {",
-    "    try {",
-    tick("inc"),
-    "    } catch (e) { if (typeof wbRuleGuardCatch === 'function') wbRuleGuardCatch(" + esc(id + "_" + suffix + "_up") + ", e); }",
-    "  }",
-    "});",
-    `defineRule(${esc(id + "_" + suffix + "_dn")}, {`,
-    `  whenChanged: ${esc(shortlong)},`,
-    "  then: function () {",
-    "    try {",
-    tick("dec"),
-    "    } catch (e) { if (typeof wbRuleGuardCatch === 'function') wbRuleGuardCatch(" + esc(id + "_" + suffix + "_dn") + ", e); }",
-    "  }",
-    "});",
-    `defineRule(${esc(id + "_" + suffix + "_stop")}, {`,
-    `  whenChanged: ${esc(base)},`,
-    "  then: function () {",
-    "    try {",
-    `      if (wbIsOn(readValue(${esc(base)}))) return;`,
-    `      if (${timer}) { try { clearInterval(${timer}); } catch (_c) {} ${timer} = 0; }`,
-    "    } catch (e) { if (typeof wbRuleGuardCatch === 'function') wbRuleGuardCatch(" + esc(id + "_" + suffix + "_stop") + ", e); }",
-    "  }",
-    "});",
-  ].join("\n");
+  const id = String(sol.id || "").trim();
+  return (
+    "// дим DALI в агенте, не таймер в wb-rules\n" +
+    "// long/shortlong → шаг " +
+    field +
+    " " +
+    spec.step +
+    "\n" +
+    (id ? "// карточка " + id + " / " + suffix + "\n" : "") +
+    "// when " +
+    long +
+    "\n"
+  );
 }
 
 function autoChangeOf(channelPath) {
