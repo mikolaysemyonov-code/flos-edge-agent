@@ -9,10 +9,9 @@ import { emitDeskAstro, emitDeskAstroHelper, isDeskAstroSolution } from "./runti
 import { emitDeskCron, isDeskCronSolution } from "./runtime-desk-pour-cron.mjs";
 import { emitDeskLight, isDeskLightSolution } from "./runtime-desk-pour-light.mjs";
 import { emitDeskScene, isDeskSceneSolution } from "./runtime-desk-pour-scenes.mjs";
-import { emitDeskVavHelper, emitDeskVavSolution, isDeskVavSolution } from "./runtime-desk-pour-vav.mjs";
 import { emitDeskAudio, isDeskAudioSolution } from "./runtime-desk-pour-audio.mjs";
 import { emitDeskMaster, isDeskMasterSolution } from "./runtime-desk-pour-master.mjs";
-import { lintDeskPour } from "./runtime-desk-pour-lint.mjs";
+import { lintDeskPour, lintDeskUserJs } from "./runtime-desk-pour-lint.mjs";
 
 const DESK_PREFIX = "desk_sol_";
 const SUPPORTED = new Set(["light_button_toggle", "socket_button_toggle"]);
@@ -148,8 +147,9 @@ export function preserveDeskRules(previous, incoming) {
     if (extra.some((b) => b.includes(m[1]))) continue;
     extra.push(m[0].trim());
   }
-  if (!extra.length) return next;
-  return `${next.replace(/\s*$/, "")}\n\n${extra.join("\n\n")}\n`;
+  const safe = extra.filter((b) => lintDeskUserJs(b).ok);
+  if (!safe.length) return next;
+  return `${next.replace(/\s*$/, "")}\n\n${safe.join("\n\n")}\n`;
 }
 
 /** Кнопка только переключает ячейку. Яркость и канал пишет мост fl_rt_cmd. */
@@ -192,7 +192,6 @@ export function supportedDeskSolution(sol) {
     isDeskLightSolution(row) ||
     isDeskSceneSolution(row) ||
     isDeskMasterSolution(row) ||
-    isDeskVavSolution(row) ||
     isDeskAudioSolution(row)
   );
 }
@@ -200,7 +199,6 @@ export function supportedDeskSolution(sol) {
 function emitOne(sol) {
   const row = canonSol(sol);
   if (!supportedDeskSolution(row)) return "";
-  if (isDeskVavSolution(row)) return emitDeskVavSolution(row);
   if (isDeskClimateSolution(row)) return emitDeskClimate(row);
   if (isDeskAstroSolution(row)) return emitDeskAstro(row);
   if (isDeskCronSolution(row)) return emitDeskCron(row);
@@ -214,12 +212,7 @@ function emitOne(sol) {
 function chunksFor(list, opts = {}) {
   const chunks = [];
   const rows = list.map(canonSol);
-  const helperVav = opts.helperVav ?? opts.helper;
   const helperAstro = opts.helperAstro ?? opts.helper;
-  if (helperVav && rows.some(isDeskVavSolution)) {
-    const js = emitDeskVavHelper();
-    if (js) chunks.push(ownedChunk("__vav", js));
-  }
   if (helperAstro && rows.some(isDeskAstroSolution)) {
     const js = emitDeskAstroHelper();
     if (js) chunks.push(ownedChunk("__astro", js));
@@ -267,7 +260,6 @@ export function mergeDeskSolutionsIntoUser(userSrc, solutions, opts = {}) {
     text = text.replace(/function __deskSunUtcH[\s\S]*?\n\}/g, "");
   }
   const chunks = chunksFor(targets, {
-    helperVav: targets.some(isDeskVavSolution) && !text.includes("function __deskVavY"),
     helperAstro: false,
   });
   let content = text.replace(/\n{3,}/g, "\n\n").trim();

@@ -492,7 +492,8 @@
       }
       if (/marking_unreadable/i.test(s)) return "Имена не читаются. Они на месте, на экране их нет.";
       if (/solution_ids_over_cap/i.test(s)) return "Слишком много сцен за один раз.";
-      if (/output_schedule/i.test(s)) return "Расписание и постоянный свет спорят на одной линии.";
+      if (/output_schedule/i.test(s)) return "Климат или вытяжка спорят с cron на одной линии.";
+      if (/pour_unsafe/i.test(s)) return "Сценарий опасен для щита. Не залил.";
       if (/output_busy/i.test(s)) return "Две сцены держат одну линию.";
       if (/body_too_large|bad_json/i.test(s)) return "Запись не разобрана. Щит не трогал.";
       if (/EACCES|EROFS|EPERM|permission denied/i.test(s)) return "Щит не дал записать.";
@@ -9061,6 +9062,15 @@
     if ($("pourRules")) {
       $("pourRules").addEventListener("click", () => {
         if (!canPourRulesDesk) return;
+        if ((deskSolutions || []).length > 8) {
+          const head = $("previewHead");
+          if (head) {
+            head.hidden = false;
+            head.style.color = "rgb(var(--bad))";
+            head.textContent = "Не все сразу. Долей у карточки («Долить»).";
+          }
+          return;
+        }
         runDeskPour("rules", $("pourRules"));
       });
     }

@@ -223,7 +223,27 @@ export function buildDeskPourPackage(scopeRaw = "all", opts = {}) {
   if (blocked) return { ...blocked, scope };
   const gate = assessDeskCanPour();
   const wantNames = scope === "all" || scope === "names";
-  const wantRules = scope === "all" || scope === "rules";
+  let wantRules = scope === "all" || scope === "rules";
+  const DESK_POUR_RULES_CAP = 8;
+  if (wantRules && !onlyIds.length) {
+    const n = listDeskSolutions().filter(supportedDeskSolution).length;
+    if (n > DESK_POUR_RULES_CAP) {
+      if (scope === "rules") {
+        return {
+          ok: false,
+          canPour: false,
+          canPourNames: gate.canPourNames,
+          canPourRules: false,
+          error: "solution_ids_over_cap",
+          reason: "не больше " + DESK_POUR_RULES_CAP + " сценариев за раз — долей у карточки",
+          scope,
+          shards: [],
+          loadOrder: [],
+        };
+      }
+      wantRules = false;
+    }
+  }
   if (scope === "names" && !gate.canPourNames && !gate.canRepair) {
     return { ok: false, ...gate, scope, shards: [], loadOrder: [] };
   }

@@ -48,7 +48,7 @@ import {
 } from "./wb-rules-journal-incidents.mjs";
 
 /** Одна строка в heartbeat и snapshot — иначе UI врёт версией. */
-const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-382";
+const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-383";
 
 /** Prefer `FLOS_*` (FL OS); fall back to legacy `REACTOR_*` for existing deployments. */
 function env(primary, legacy) {
@@ -1493,6 +1493,12 @@ const mqttMirrorState = {
 };
 const MQTT_MIRROR_BOOT_QUIET_MS = Number(process.env.FLOS_DESK_BUS_QUIET_MS || 90_000);
 const mqttMirrorQuietUntilMs = Date.now() + Math.max(0, MQTT_MIRROR_BOOT_QUIET_MS);
+const deskHits = [];
+function noteDeskHits(kind, ret) {
+  if (!Array.isArray(ret) || !ret.length) return;
+  deskHits.unshift({ kind, ids: ret.slice(0, 6).join(","), at: Date.now() });
+  if (deskHits.length > 24) deskHits.length = 24;
+}
 const MQTT_MIRROR_DELTA_BATCH = 200;
 const MQTT_MIRROR_FLUSH_MS = 5_000;
 /** Retained dump settles when no *new topic paths* for this long. Live value updates do not count. */
@@ -1653,15 +1659,15 @@ function ingestMqttMirrorMessage(topic, buf) {
     const isCtl = parts[0] === "devices" && parts[2] === "controls" && parts.length >= 4;
     if (isCtl) {
       const payload = buf && buf.length ? String(buf) : "";
-      handleDeskCurtainMqtt(normalized, payload);
+      noteDeskHits("curtain", handleDeskCurtainMqtt(normalized, payload));
       handleDeskDaliHoldMqtt(normalized, payload);
       handleDeskLedHoldMqtt(normalized, payload);
       handleDeskFlRtMqtt(normalized, payload);
-      handleDeskClimateMqtt(normalized, payload);
-      handleDeskOccupancyMqtt(normalized, payload);
-      handleDeskSceneMqtt(normalized, payload);
-      handleDeskAudioMqtt(normalized, payload);
-      handleDeskMasterMqtt(normalized, payload);
+      noteDeskHits("climate", handleDeskClimateMqtt(normalized, payload));
+      noteDeskHits("occupancy", handleDeskOccupancyMqtt(normalized, payload));
+      noteDeskHits("scene", handleDeskSceneMqtt(normalized, payload));
+      noteDeskHits("audio", handleDeskAudioMqtt(normalized, payload));
+      noteDeskHits("master", handleDeskMasterMqtt(normalized, payload));
     }
   } catch {
     /* ignore */
@@ -3500,6 +3506,7 @@ async function main() {
     controllerAddress: controllerAddressForDesk(),
     mqttMirror: mqttMirrorHealth(),
     busIncidents: busIncidentsForDesk(),
+    deskHits: deskHits.slice(0, 12),
   }));
   setRuntimeMqttScanHandler(async (body) => {
     // instant / allowUnsettledMirror — снимок зеркала без ожидания settle (live desk).

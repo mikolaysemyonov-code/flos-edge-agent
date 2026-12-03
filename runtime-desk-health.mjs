@@ -206,11 +206,11 @@ export function assessDeskHealth(shelves, ctx = {}) {
       issue(
         "bad",
         "output_schedule",
-        "Расписание и постоянное правило на " +
+        "Климат/вытяжка и cron на " +
           schedule.deviceTopicKey +
           "/" +
           schedule.controlId +
-          ". Заливка их не запишет.",
+          ". Движение + ночь OFF можно; два климата на одно реле — нет.",
       ),
     );
   }

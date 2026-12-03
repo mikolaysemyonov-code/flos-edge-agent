@@ -42,6 +42,8 @@ import { expectedDeskOutputIds } from "./runtime-desk-shelves.mjs";
 import { deskHaLights, deskHaPouredLoads } from "./runtime-desk-ha-lights.mjs";
 import { listDeskSolutions } from "./runtime-desk-solutions.mjs";
 import { buildHaClimateDiscovery } from "./runtime-desk-pour-thermostat.mjs";
+import { DESK_CLIMATE_IDS } from "./runtime-desk-pour-climate.mjs";
+import { liveDeskDeviceKey } from "./runtime-desk-rules-marks.mjs";
 
 function localBrokerUrl() {
   const host = (process.env.FLOS_MQTT_MIRROR_HOST || process.env.REACTOR_MQTT_MIRROR_HOST || "127.0.0.1").trim();
@@ -586,10 +588,25 @@ function tombstoneSlavedRelays(driveKeys) {
   }
 }
 
+function climateCoilKeys() {
+  const s = new Set();
+  for (const sol of listDeskSolutions()) {
+    if (!DESK_CLIMATE_IDS.has(String(sol?.solutionId || ""))) continue;
+    for (const t of sol.targets || []) {
+      const d = liveDeskDeviceKey(t?.deviceTopicKey);
+      const c = String(t?.controlId || "").trim();
+      if (d && c) s.add(d + "\0" + c);
+    }
+  }
+  return s;
+}
+
 function allLoadRows() {
   const driveKeys = refreshDriveKeys();
+  const climateCoils = climateCoilKeys();
   const byId = new Map();
   const add = (deviceTopicKey, controlId, title) => {
+    if (climateCoils.has(String(deviceTopicKey || "") + "\0" + String(controlId || ""))) return;
     if (haDaliGroupTarget(deviceTopicKey, controlId) && !haDaliHaTitle(title)) return;
     if (haRawIsSlavedRelay(controlId, driveKeys.has(deviceTopicKey), deviceTopicKey)) return;
     const row = buildHaRawDiscovery(deviceTopicKey, controlId, title);
