@@ -57,6 +57,7 @@ import {
   firstDaliGatewayFromShelves,
   parseDaliChannelId,
   pickDaliScanBusId,
+  seedDaliGatewayShelves,
 } from "./runtime-desk-dali.mjs";
 import {
   applyDaliGroupMembers,
@@ -316,7 +317,15 @@ export async function handleRuntimeMqttScan(req, res) {
     const out = await mqttScanHandler(body);
     if (out?.ok && Array.isArray(out.snapshot?.entries)) {
       const partial = body?.inputsOnly === true || Boolean(String(body?.deviceTopicKey || "").trim());
-      const grouped = groupDeskShelves(out.snapshot.entries);
+      let grouped = groupDeskShelves(out.snapshot.entries);
+      if (!grouped.some((s) => /dali/i.test(String(s?.deviceTopicKey || "")))) {
+        try {
+          const listed = await listDaliGateways();
+          grouped = seedDaliGatewayShelves(grouped, listed.gateways);
+        } catch {
+          /* шлюз из разметки подставит applyMarksToShelves */
+        }
+      }
       const prevRead = readLastDeskShelves();
       const prev = prevRead.ok ? prevRead : { shelves: [] };
       const modulesBefore = Array.isArray(prev.shelves) ? prev.shelves.length : 0;
@@ -1170,7 +1179,7 @@ export async function handleRuntimeDeskDaliBridge(req, res) {
     const host = daliBridgeStatus();
     const listed = await listDaliGateways();
     const fromMqtt = Array.isArray(listed.gateways) ? listed.gateways : [];
-    const fromShelves = daliGatewaysFromShelves(readLastDeskShelves().shelves);
+    const fromShelves = daliGatewaysFromShelves(applyMarksToShelves(readLastDeskShelves().shelves));
     const seen = new Set();
     const gateways = [];
     for (const g of [...fromMqtt, ...fromShelves]) {
@@ -1223,7 +1232,9 @@ export async function handleRuntimeDeskDaliScan(req, res) {
   let gateway = String(body.gateway || "").trim();
   const listed = await listDaliGateways();
   if (!gateway) gateway = String(listed.gateways?.[0]?.id || "").trim();
-  if (!gateway) gateway = firstDaliGatewayFromShelves(readLastDeskShelves().shelves);
+  if (!gateway) {
+    gateway = firstDaliGatewayFromShelves(applyMarksToShelves(readLastDeskShelves().shelves || []));
+  }
   const busId = pickDaliScanBusId(listed.gateways, bus, gateway);
   if (!busId) {
     jsonEnd(res, 409, {

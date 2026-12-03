@@ -13,7 +13,7 @@ import {
   readPouredChannelMarks,
   readPouredDeskSnapshot,
 } from "./runtime-desk-rules-marks.mjs";
-import { parseDeskDeviceKey } from "./runtime-desk-shelves.mjs";
+import { formatDeskShelfLabel, parseDeskDeviceKey } from "./runtime-desk-shelves.mjs";
 
 const MAX_NAME = 160;
 
@@ -551,44 +551,69 @@ export function applyMarksToShelves(shelves, doc = readDeskMarking(), poured = r
     /* no marking file yet */
   }
   const marks = (doc && doc.shelves) || readDeskDocument().shelves;
-  return (Array.isArray(shelves) ? shelves : []).map((s) => {
-    const local = marks[s.deviceTopicKey]?.channels;
-    const fromRules =
-      poured?.[s.deviceTopicKey] ??
-      poured?.[liveDeskDeviceKey(s.deviceTopicKey)] ??
-      {};
-    const channels = (Array.isArray(s.channels) ? s.channels : []).map((ch) => {
-      const typed = typeof local?.[ch.controlId]?.name === "string" ? local[ch.controlId].name : "";
-      const pouredName = typeof fromRules[ch.controlId] === "string" ? fromRules[ch.controlId] : "";
-      const name = typed || pouredName;
-      const deskCards = Array.isArray(local?.[ch.controlId]?.cards) ? local[ch.controlId].cards : [];
-      const members = Array.isArray(local?.[ch.controlId]?.members) ? local[ch.controlId].members : [];
-      return {
-        ...ch,
-        name,
-        source: typed ? "desk" : pouredName ? "rules" : "",
-        cards: deskCards,
-        cardsSource: deskCards.length ? "desk" : "",
-        binds: [],
-        ...(members.length ? { members } : {}),
-      };
-    });
-    const have = new Set(channels.map((c) => c.controlId));
-    for (const cid of Object.keys(local || {})) {
-      if (have.has(cid)) continue;
-      if (!/^bus_\d+_g\d+$/i.test(cid)) continue;
-      const row = local[cid] || {};
-      channels.push({
-        controlId: cid,
-        name: typeof row.name === "string" ? row.name : "",
-        source: row.name ? "desk" : "",
-        cards: Array.isArray(row.cards) ? row.cards : [],
-        members: Array.isArray(row.members) ? row.members : [],
-        silent: true,
-      });
-    }
-    return { ...s, channels, name: "" };
+  const painted = (Array.isArray(shelves) ? shelves : []).map((s) =>
+    paintMarkedShelf(s, marks, poured),
+  );
+  const have = new Set(painted.map((s) => s.deviceTopicKey));
+  for (const key of Object.keys(marks || {})) {
+    const parsed = parseDeskDeviceKey(key);
+    if (parsed?.type !== "dali") continue;
+    if (have.has(parsed.canonical)) continue;
+    have.add(parsed.canonical);
+    painted.push(
+      paintMarkedShelf(
+        {
+          deviceTopicKey: parsed.canonical,
+          label: formatDeskShelfLabel(parsed.canonical) || parsed.canonical,
+          hint: null,
+          channelCount: 0,
+          channels: [],
+        },
+        marks,
+        poured,
+      ),
+    );
+  }
+  return painted;
+}
+
+function paintMarkedShelf(s, marks, poured) {
+  const local = marks[s.deviceTopicKey]?.channels;
+  const fromRules =
+    poured?.[s.deviceTopicKey] ??
+    poured?.[liveDeskDeviceKey(s.deviceTopicKey)] ??
+    {};
+  const channels = (Array.isArray(s.channels) ? s.channels : []).map((ch) => {
+    const typed = typeof local?.[ch.controlId]?.name === "string" ? local[ch.controlId].name : "";
+    const pouredName = typeof fromRules[ch.controlId] === "string" ? fromRules[ch.controlId] : "";
+    const name = typed || pouredName;
+    const deskCards = Array.isArray(local?.[ch.controlId]?.cards) ? local[ch.controlId].cards : [];
+    const members = Array.isArray(local?.[ch.controlId]?.members) ? local[ch.controlId].members : [];
+    return {
+      ...ch,
+      name,
+      source: typed ? "desk" : pouredName ? "rules" : "",
+      cards: deskCards,
+      cardsSource: deskCards.length ? "desk" : "",
+      binds: [],
+      ...(members.length ? { members } : {}),
+    };
   });
+  const have = new Set(channels.map((c) => c.controlId));
+  for (const cid of Object.keys(local || {})) {
+    if (have.has(cid)) continue;
+    if (!/^bus_\d+_(?:g\d+|\d+|broadcast)$/i.test(cid)) continue;
+    const row = local[cid] || {};
+    channels.push({
+      controlId: cid,
+      name: typeof row.name === "string" ? row.name : "",
+      source: row.name ? "desk" : "",
+      cards: Array.isArray(row.cards) ? row.cards : [],
+      members: Array.isArray(row.members) ? row.members : [],
+      silent: true,
+    });
+  }
+  return { ...s, channels, channelCount: channels.length, name: "" };
 }
 
 function sameCards(a, b) {

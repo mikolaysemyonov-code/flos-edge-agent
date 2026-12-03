@@ -167,6 +167,26 @@ export function daliGatewaysFromShelves(shelves) {
   return out;
 }
 
+/** Карточка шлюза, если MQTT-снимок DALI не вернул. */
+export function seedDaliGatewayShelves(shelves, gateways) {
+  const rows = Array.isArray(shelves) ? shelves.slice() : [];
+  const have = new Set(rows.map((s) => String(s?.deviceTopicKey || "")));
+  for (const g of Array.isArray(gateways) ? gateways : []) {
+    const key = String(g?.id || g?.gatewayId || "").trim();
+    if (!key || !/dali/i.test(key) || have.has(key)) continue;
+    have.add(key);
+    const n = /_(\d+)$/.exec(key)?.[1];
+    rows.push({
+      deviceTopicKey: key,
+      label: n ? `DALI №${n}` : key,
+      hint: null,
+      channelCount: 0,
+      channels: [],
+    });
+  }
+  return rows;
+}
+
 export function countDaliBusAddresses(shelves, bus, gateway) {
   const n = Number(bus);
   const gw = String(gateway || "").trim();
