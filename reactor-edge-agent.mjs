@@ -31,6 +31,7 @@ import { handleDeskCurtainMqtt, startDeskCurtainLoop } from "./runtime-desk-pour
 import { handleDeskDaliHoldMqtt, startDeskDaliHoldLoop } from "./runtime-desk-pour-dali-hold.mjs";
 import { handleDeskFlRtMqtt, startDeskFlRtLoop } from "./runtime-desk-pour-flrt.mjs";
 import { handleDeskLedHoldMqtt, startDeskLedHoldLoop } from "./runtime-desk-pour-led-hold.mjs";
+import { handleDeskClimateMqtt, startDeskClimateLoop } from "./runtime-desk-pour-climate-loop.mjs";
 import { bindDeskEclerPublish, onDeskEclerCommand } from "./runtime-desk-ecler-rpc.mjs";
 import { isMarkShieldDiscoverableDeviceKey } from "./lib/mark-shield-discoverable-device.mjs";
 import { countOfflineDevices } from "./runtime-desk-shelves.mjs";
@@ -42,7 +43,7 @@ import {
 } from "./wb-rules-journal-incidents.mjs";
 
 /** Одна строка в heartbeat и snapshot — иначе UI врёт версией. */
-const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-379";
+const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-380";
 
 /** Prefer `FLOS_*` (FL OS); fall back to legacy `REACTOR_*` for existing deployments. */
 function env(primary, legacy) {
@@ -1651,6 +1652,7 @@ function ingestMqttMirrorMessage(topic, buf) {
       handleDeskDaliHoldMqtt(normalized, payload);
       handleDeskLedHoldMqtt(normalized, payload);
       handleDeskFlRtMqtt(normalized, payload);
+      handleDeskClimateMqtt(normalized, payload);
     }
   } catch {
     /* ignore */
@@ -3578,6 +3580,7 @@ async function main() {
     startDeskDaliHoldLoop(deskMqttPublish);
     startDeskLedHoldLoop(deskMqttPublish);
     startDeskFlRtLoop(deskMqttPublish);
+    startDeskClimateLoop(deskMqttPublish);
   }, Math.max(0, MQTT_MIRROR_BOOT_QUIET_MS));
   startMqttBusMirror().catch((err) => console.warn("[flos-edge-agent] mqtt mirror failed:", err?.message ?? err));
   setTimeout(() => {

@@ -2,6 +2,7 @@
  * Ворота на щит: то, что уже роняло WB7 (таймер в rules, Open+Close в одном then).
  * Белый список: в 40_rules_user только тонкие кнопки; остальное — stub агента или отказ.
  */
+import { DESK_CLIMATE_IDS } from "./runtime-desk-pour-climate.mjs";
 export const DESK_WB_RULES_POUR_IDS = new Set([
   "light_button_toggle",
   "socket_button_toggle",
@@ -14,6 +15,7 @@ export const DESK_AGENT_STUB_POUR_IDS = new Set([
   "curtain_button_toggle",
   "light_dim_hold_mcm",
   "light_cct_hold",
+  ...DESK_CLIMATE_IDS,
 ]);
 
 export function lintDeskPourSolutions(sols) {
