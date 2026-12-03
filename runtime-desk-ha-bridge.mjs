@@ -172,6 +172,7 @@ const state = {
   discovered: new Set(),
   driveKeys: new Set(),
   lastBri: new Map(),
+  lastDaliBri: new Map(),
   lastChannelOn: new Map(),
   keepIds: new Set(),
   keepTopics: new Set(),
@@ -322,7 +323,13 @@ function publishHaDaliState(gateway, channelId, pct, mired) {
   pub(state.remote || state.local, topics.state, body, true);
 }
 
+function daliBriKey(gateway, channelId) {
+  return String(gateway || "") + "\0" + String(channelId || "");
+}
+
 function queueHaDaliDrive(gateway, channelId, pct) {
+  const n = Number(pct);
+  if (Number.isFinite(n) && n > 0) state.lastDaliBri.set(daliBriKey(gateway, channelId), n);
   publishHaDaliState(gateway, channelId, pct);
   void driveHaDaliGroup(gateway, channelId, pct).then((r) => {
     if (r && r.ok === false) state.lastError = String(r.error || "dali_dapc");
@@ -370,6 +377,10 @@ function applyHaDaliCommand(parsed, payload) {
   const cmd = haDaliCommandFromPayload(payload);
   if (cmd.mired != null) queueHaDaliTemp(t.gateway, t.channelId, cmd.mired);
   if (cmd.pct != null) queueHaDaliDrive(t.gateway, t.channelId, cmd.pct);
+  else if (cmd.restore) {
+    const last = Number(state.lastDaliBri.get(daliBriKey(t.gateway, t.channelId)));
+    queueHaDaliDrive(t.gateway, t.channelId, last > 0 ? last : 40);
+  }
   return true;
 }
 
@@ -379,6 +390,10 @@ export function onDeskHaDaliCommand(topic, buf) {
   const cmd = haDaliCommandFromPayload(buf ? buf.toString("utf8") : "");
   if (cmd.mired != null) queueHaDaliTemp(parsed.gateway, parsed.channelId, cmd.mired);
   if (cmd.pct != null) queueHaDaliDrive(parsed.gateway, parsed.channelId, cmd.pct);
+  else if (cmd.restore) {
+    const last = Number(state.lastDaliBri.get(daliBriKey(parsed.gateway, parsed.channelId)));
+    queueHaDaliDrive(parsed.gateway, parsed.channelId, last > 0 ? last : 40);
+  }
   return true;
 }
 

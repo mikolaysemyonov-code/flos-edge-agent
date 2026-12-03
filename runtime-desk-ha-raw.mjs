@@ -187,14 +187,14 @@ export function haDaliCommandFromPayload(raw) {
       }
       const b = Number(j.brightness);
       if (Number.isFinite(b) && b > 0) out.pct = pctFromNumber(b);
-      else if (st === "ON" && out.mired == null) out.pct = 100;
+      else if (st === "ON" && out.mired == null) out.restore = true;
     } catch {
       return out;
     }
     return out;
   }
   if (/^(off|false)$/i.test(s)) return { pct: 0, mired: null };
-  if (/^(on|true)$/i.test(s)) return { pct: 100, mired: null };
+  if (/^(on|true)$/i.test(s)) return { pct: null, mired: null, restore: true };
   return { pct: pctFromNumber(Number(s)), mired: null };
 }
 

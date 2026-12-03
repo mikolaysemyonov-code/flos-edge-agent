@@ -99,8 +99,9 @@ function cmdDimmer(cfg, fromBri, pub) {
     writeVirt(cfg.vSw, "1", pub);
   }
   if (wantOn && bri <= 0) {
-    const last = num(lastBri.get(cfg.vSw), 100);
-    bri = last > 0 ? last : 100;
+    const phys = num(cache.get(ctl(cfg.pDev, cfg.pBri)), 0);
+    const last = num(lastBri.get(cfg.vSw), 0);
+    bri = last > 0 ? last : phys > 0 ? phys : 40;
     writeVirt(cfg.vBri, String(bri), pub);
   } else if (wantOn && bri > 0) lastBri.set(cfg.vSw, bri);
   const wantBr = wantOn ? bri : 0;
@@ -118,6 +119,7 @@ function mirDimmer(cfg, pub) {
   const virtOn = isOn(cache.get(ctl("form_logic_os", cfg.vSw)));
   if (virtOn !== physOn) writeVirt(cfg.vSw, physOn ? "1" : "0", pub);
   const br = Math.max(0, Math.min(100, brNow));
+  if (br > 0) lastBri.set(cfg.vSw, br);
   if (physOn && num(cache.get(ctl("form_logic_os", cfg.vBri)), NaN) !== br) {
     writeVirt(cfg.vBri, String(br), pub);
   }

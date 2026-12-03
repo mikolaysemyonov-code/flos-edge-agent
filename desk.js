@@ -7857,6 +7857,10 @@
               ? "Шторы с шины и фазные приводы MR появятся после обновления щита."
             : "Встаньте в комнате и нажмите кнопку три раза.";
       fillModuleVitrine(body, famRows, empty);
+      if (modFamily === "dali" && !famRows.length && !window.__daliRescan) {
+        window.__daliRescan = true;
+        void scanNow();
+      }
       if (modFamily === "curtains") paintCurtainTabs(body);
     }
     function renderShelves(rows) {

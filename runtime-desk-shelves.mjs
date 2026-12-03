@@ -451,7 +451,14 @@ export function applyDeskScanShelves(prev, next, opts = {}) {
   if (opts?.partial === true) return patchDeskShelfValues(prev, next);
   // Незавершённый снимок не затирает уже виденные модули и дописывает новые.
   if (opts?.ready === false) return unionDeskShelves(prev, next);
-  return Array.isArray(next) ? next : [];
+  const prevArr = Array.isArray(prev) ? prev : [];
+  const nextArr = Array.isArray(next) ? next : [];
+  if (!nextArr.length) return prevArr;
+  const daliPrev = prevArr.filter((s) => /dali/i.test(String(s?.deviceTopicKey || ""))).length;
+  const daliNext = nextArr.filter((s) => /dali/i.test(String(s?.deviceTopicKey || ""))).length;
+  if (daliPrev && !daliNext) return unionDeskShelves(prev, next);
+  if (prevArr.length >= 20 && nextArr.length < prevArr.length * 0.5) return unionDeskShelves(prev, next);
+  return nextArr;
 }
 
 /** Живой опрос входов обновляет значения. Новых модулей из старого снимка не добавляет. */

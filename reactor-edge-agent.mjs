@@ -48,7 +48,7 @@ import {
 } from "./wb-rules-journal-incidents.mjs";
 
 /** Одна строка в heartbeat и snapshot — иначе UI врёт версией. */
-const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-386";
+const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-387";
 
 /** Prefer `FLOS_*` (FL OS); fall back to legacy `REACTOR_*` for existing deployments. */
 function env(primary, legacy) {
@@ -1506,7 +1506,7 @@ const MQTT_MIRROR_SETTLE_QUIET_MS = 1_500;
 /** Min age after subscribe before mirror may shortcut a mark-shield scan. */
 const MQTT_MIRROR_MIN_AGE_MS = 4_000;
 /** Min discoverable devices before mirror is trusted for replaceShelves. */
-const MQTT_MIRROR_MIN_DEVICES = 4;
+const MQTT_MIRROR_MIN_DEVICES = 48;
 let lastMqttMirrorFlushAt = 0;
 
 function countMirrorDiscoverableDevices() {
