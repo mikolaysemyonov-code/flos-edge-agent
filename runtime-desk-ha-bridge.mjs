@@ -453,20 +453,16 @@ function applyHaDaliCommand(parsed, payload, opts = {}) {
     pct = last > 0 ? last : 40;
   }
   const key = daliBriKey(t.gateway, t.channelId);
-  if (pct != null && haDaliEchoIgnored(state.daliHold.get(key), pct)) {
+  const fromHa = opts.writeMqtt === true;
+  if (!fromHa && pct != null && haDaliEchoIgnored(state.daliHold.get(key), pct)) {
     return true;
   }
   const want = Number(state.daliWanted.get(key));
-  if (Number.isFinite(want) && pct != null && pct === 0 && want > 0 && opts.writeMqtt !== true) {
-    return true;
-  }
-  if (opts.writeMqtt === true && Number.isFinite(want) && want > 0 && pct === 0) {
-    publishHaDaliState(t.gateway, t.channelId, want);
-    publishNativeDaliWanted(t.gateway, t.channelId, want);
+  if (!fromHa && Number.isFinite(want) && pct != null && pct === 0 && want > 0) {
     return true;
   }
   runHaDaliJsonCommand(t.gateway, t.channelId, cmd, {
-    writeMqtt: opts.writeMqtt === true,
+    writeMqtt: fromHa,
     rpc: false,
   });
   return true;
