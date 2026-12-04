@@ -1,0 +1,3391 @@
+# Живописная 47 — эталон плиток как дашборд штор
+title: Дом
+icon: mdi:home
+views:
+  - title: Дом
+    path: home
+    icon: mdi:home
+    type: panel
+    cards:
+      - type: vertical-stack
+        card_mod:
+          style: |
+            ha-card {
+              background: transparent !important;
+              box-shadow: none !important;
+              padding: 8px 16px 32px !important;
+            }
+            :host {
+              --grid-card-gap: 12px !important;
+              background:
+                radial-gradient(circle at 12% 8%, rgba(0, 210, 255, 0.12) 0%, transparent 42%),
+                radial-gradient(circle at 88% 92%, rgba(185, 65, 255, 0.10) 0%, transparent 48%),
+                linear-gradient(165deg, #07090e 0%, #10141d 52%, #080a0f 100%) !important;
+            }
+        cards:
+          - type: markdown
+            content: "### Дом"
+          - type: button
+            name: Мастер выключатель
+            icon: mdi:lightbulb-group-off
+            icon_height: 88px
+            tap_action:
+              action: call-service
+              service: homeassistant.turn_off
+              target:
+                entity_id:
+                        - switch.wb_mr6cu_no226_wb_mr6cu_no226_k4
+                        - switch.wb_mr6cu_no60_prikhozhaia_liustra
+                        - switch.wb_mr6cu_no224_kholl_1et_bra
+                        - switch.wb_mr6cu_no8_wb_mr6cu_no8_k4
+                        - switch.wb_mr6cu_no95_wb_mr6cu_no95_k5
+                        - switch.wb_mr6cu_no63_wb_mr6cu_no63_k6
+                        - switch.wb_mr6cu_no60_wb_mr6cu_no60_k1
+                        - switch.wb_mr6cu_no60_wb_mr6cu_no60_k3
+                        - switch.wb_mr6cu_no81_wb_mr6cu_no81_k3
+                        - switch.wb_mr6cu_no81_wb_mr6cu_no81_k4
+                        - switch.wb_mr6cu_no81_wb_mr6cu_no81_k2
+                        - switch.wb_mr6cu_no158_wb_mr6cu_no158_k6
+                        - switch.wb_mr6cu_no60_wb_mr6cu_no60_k6
+                        - switch.wb_mr6cu_no95_wb_mr6cu_no95_k3
+                        - switch.wb_mr6cu_no81_wb_mr6cu_no81_k1
+                        - switch.wb_mr6cu_no60_wb_mr6cu_no60_k2
+                        - switch.wb_mr6cu_no71_wb_mr6cu_no71_k6
+                        - switch.wb_mr6cu_no158_wb_mr6cu_no158_k1
+                        - switch.wb_mr6cu_no71_wb_mr6cu_no71_k2
+                        - switch.wb_mr6cu_no71_wb_mr6cu_no71_k1
+                        - switch.wb_mr6cu_no57_wb_mr6cu_no57_k1
+                        - switch.wb_mr6cu_no97_wb_mr6cu_no97_k6
+                        - switch.wb_mr6cu_no60_wb_mr6cu_no60_k5
+                        - switch.wb_mr6cu_no161_k5
+                        - switch.wb_mr6cu_no95_wb_mr6cu_no95_k4
+                        - switch.wb_mr6cu_no224_wb_mr6cu_no224_k1
+                        - switch.wb_mr6cu_no95_wb_mr6cu_no95_k6
+                        - switch.wb_mr6cu_no81_wb_mr6cu_no81_k5
+                        - switch.wb_mr6cu_no158_k3
+                        - switch.wb_mr6cu_no158_wb_mr6cu_no158_k2
+                        - switch.wb_mr6cu_no98_k3
+                        - switch.wb_mr6cu_no196_k4
+                        - switch.wb_mr6cu_no196_k5
+                        - switch.wb_mr6cu_no71_wb_mr6cu_no71_k5
+                        - switch.wb_mr6cu_no87_k3
+                        - switch.wb_mr6cu_no128_wb_mr6cu_no128_k5
+                        - switch.wb_mr6cu_no63_k2
+                        - switch.wb_mr6cu_no102_k5
+                        - switch.wb_mr6cu_no98_wb_mr6cu_no98_k4
+                        - switch.wb_mr6cu_no149_wb_mr6cu_no149_k3
+                        - light.wb_led_no44_channel_3
+                        - switch.wb_mr6cu_no98_k1
+                        - switch.wb_mr6cu_no5_k5
+                        - switch.wb_mr6cu_no98_k2
+                        - switch.wb_mr6cu_no149_k4
+                        - switch.wb_mr6cu_no102_k2
+                        - switch.wb_mr6cu_no146_wb_mr6cu_no146_k5
+                        - switch.wb_mr6cu_no5_wb_mr6cu_no5_k4
+                        - switch.wb_mr6cu_no10_k3
+                        - switch.wb_mr6cu_no224_k3
+                        - switch.wb_mr6cu_no87_wb_mr6cu_no87_k5
+                        - switch.wb_mr6cu_no57_wb_mr6cu_no57_k4
+                        - switch.wb_mr6cu_no9_k6
+                        - switch.wb_mr6cu_no63_wb_mr6cu_no63_k1
+                        - switch.wb_mr6cu_no63_k5
+                        - switch.wb_mr6cu_no146_wb_mr6cu_no146_k2
+                        - switch.wb_mr6cu_no149_k1
+                        - switch.wb_mr6cu_no57_k6
+                        - switch.wb_mr6cu_no146_wb_mr6cu_no146_k6
+                        - switch.wb_mr6cu_no97_wb_mr6cu_no97_k3
+                        - switch.wb_mr6cu_no57_wb_mr6cu_no57_k2
+                        - switch.wb_mr6cu_no102_wb_mr6cu_no102_k4
+                        - switch.wb_mr6cu_no102_wb_mr6cu_no102_k3
+                        - switch.wb_mr6cu_no5_wb_mr6cu_no5_k1
+                        - switch.wb_mr6cu_no63_wb_mr6cu_no63_k4
+                        - switch.wb_mr6cu_no9_k3
+                        - switch.wb_mr6cu_no5_wb_mr6cu_no5_k6
+                        - switch.wb_mr6cu_no102_k6
+                        - switch.wb_mr6cu_no98_k5
+                        - switch.wb_mr6cu_no9_k1
+                        - switch.wb_mr6cu_no128_k2
+                        - switch.wb_mr6cu_no5_k3
+                        - switch.wb_mr6cu_no5_k2
+                        - switch.wb_mr6cu_no10_k4
+                        - switch.wb_mr6cu_no97_k2
+                        - switch.wb_mr6cu_no10_k5
+                        - switch.wb_mr6cu_no10_k6
+                        - switch.wb_mr6cu_no10_k2
+                        - switch.wb_mr6cu_no97_k5
+                        - switch.wb_mr6cu_no87_wb_mr6cu_no87_k4
+                        - switch.wb_mr6cu_no158_wb_mr6cu_no158_k4
+                        - switch.wb_mr6cu_no8_wb_mr6cu_no8_k5
+                        - switch.wb_mr6cu_no9_k5
+                        - switch.wb_mr6cu_no6_k3
+                        - switch.wb_mr6cu_no146_wb_mr6cu_no146_k1
+                        - switch.wb_mr6cu_no158_wb_mr6cu_no158_k5
+                        - switch.wb_mr6cu_no8_wb_mr6cu_no8_k3
+                        - switch.wb_mr6cu_no196_wb_mr6cu_no196_k3
+                        - switch.wb_mr6cu_no149_wb_mr6cu_no149_k5
+                        - switch.wb_mr6cu_no196_k2
+                        - switch.wb_mr6cu_no8_wb_mr6cu_no8_k1
+                        - switch.wb_mr6cu_no128_wb_mr6cu_no128_k6
+                        - switch.wb_mr6cu_no6_wb_mr6cu_no6_k5
+                        - switch.wb_mr6cu_no6_wb_mr6cu_no6_k4
+                        - switch.wb_mr6cu_no9_wb_mr6cu_no9_k2
+                        - switch.wb_mr6cu_no196_wb_mr6cu_no196_k1
+                        - switch.wb_mr6cu_no6_wb_mr6cu_no6_k2
+                        - switch.wb_mr6cu_no8_wb_mr6cu_no8_k2
+                        - switch.wb_mr6cu_no146_k3
+                        - switch.wb_mr6cu_no6_k6
+                        - switch.wb_mr6cu_no9_wb_mr6cu_no9_k4
+                        - switch.wb_mr6cu_no8_wb_mr6cu_no8_k6
+                        - switch.wb_mr6cu_no128_wb_mr6cu_no128_k3
+                        - switch.wb_mr6cu_no149_wb_mr6cu_no149_k6
+                        - light.wb_led_no108_channel_1
+                        - light.wb_led_no108_channel_4
+                        - light.wb_led_no108_channel_3
+                        - switch.wb_mr6cu_no10_k1
+                        - light.wb_led_no58_channel_3
+                        - light.wb_led_no52_wb_led_no52_channel_1
+                        - light.wb_led_no52_wb_led_no52_channel_2
+                        - light.wb_led_no52_wb_led_no52_channel_3
+                        - light.wb_led_no52_wb_led_no52_channel_4
+                        - light.wb_led_no1_wb_led_no1_channel_1
+                        - light.wb_led_no1_wb_led_no1_channel_4
+                        - light.wb_led_no50_channel_1
+                        - light.wb_led_no50_channel_2
+                        - light.wb_led_no50_channel_3
+                        - light.wb_led_no50_channel_4
+                        - light.wb_led_no107_channel_4
+                        - light.wb_led_no49_channel_2
+                        - light.wb_led_no49_channel_1
+                        - light.wb_led_no20_channel_1
+                        - light.wb_led_no49_channel_3
+                        - switch.wb_mr6cu_no161_wb_mr6cu_no161_k6
+                        - light.wb_led_no107_channel_2
+                        - light.wb_led_no1_wb_led_no1_channel_2
+                        - light.wb_led_no107_channel_1
+                        - light.wb_led_no49_channel_4
+                        - light.wb_led_no56_channel_1
+                        - light.wb_led_no56_channel_2
+                        - light.wb_led_no56_channel_3
+                        - light.wb_led_no56_channel_4
+                        - light.wb_led_no1_channel_3
+                        - light.wb_led_no141_channel_1
+                        - light.wb_led_no141_channel_2
+                        - light.wb_led_no141_channel_3
+                        - light.wb_led_no141_channel_4
+                        - light.wb_led_no108_channel_2
+                        - switch.wb_mr6cu_no81_k6
+                        - switch.wb_mr6cu_no87_k2
+                        - light.wb_led_no51_channel_1
+                        - light.wb_led_no51_channel_2
+                        - light.wb_led_no51_channel_3
+                        - light.wb_led_no51_channel_4
+                        - light.wb_led_no44_channel_4
+                        - switch.wb_mr6cu_no87_k1
+                        - light.wb_led_no44_channel_2
+                        - light.wb_led_no53_channel_3
+                        - switch.wb_mr6cu_no87_k6
+                        - switch.wb_mr6cu_no150_k4
+                        - light.wb_led_no53_channel_2
+                        - light.wb_led_no134_channel_2
+                        - switch.wb_mr6cu_no224_prikhozhaia_bra
+                        - light.wb_led_no134_channel_3
+                        - light.wb_led_no134_channel_4
+                        - light.wb_led_no134_channel_1
+                        - light.wb_led_no4_channel_1
+                        - light.wb_led_no4_channel_4
+                        - light.wb_led_no44_channel_1
+                        - switch.wb_mr6cu_no150_k3
+                        - light.wb_led_no148_channel_1
+                        - light.wb_led_no148_channel_2
+                        - light.wb_led_no148_channel_3
+                        - light.wb_led_no148_channel_4
+                        - light.wb_led_no16_channel_3
+                        - light.wb_led_no16_channel_4
+                        - light.wb_led_no20_channel_4
+                        - light.wb_led_no16_channel_1
+                        - light.wb_led_no16_channel_2
+                        - light.wb_led_no187_channel_3
+                        - light.wb_led_no187_channel_1
+                        - light.wb_led_no187_channel_2
+                        - light.wb_led_no187_channel_4
+                        - light.wb_led_no169_channel_2
+                        - light.wb_led_no145_channel_2
+                        - light.wb_led_no145_channel_3
+                        - light.wb_led_no145_channel_4
+                        - light.wb_led_no4_channel_3
+                        - light.wb_led_no145_channel_1
+                        - light.wb_led_no169_channel_1
+  - title: 1 этаж
+    path: floor1
+    icon: mdi:numeric-1-box
+    type: panel
+    cards:
+      - type: vertical-stack
+        card_mod:
+          style: |
+            ha-card {
+              background: transparent !important;
+              box-shadow: none !important;
+              padding: 8px 16px 32px !important;
+            }
+            :host {
+              --grid-card-gap: 12px !important;
+              background:
+                radial-gradient(circle at 12% 8%, rgba(0, 210, 255, 0.12) 0%, transparent 42%),
+                radial-gradient(circle at 88% 92%, rgba(185, 65, 255, 0.10) 0%, transparent 48%),
+                linear-gradient(165deg, #07090e 0%, #10141d 52%, #080a0f 100%) !important;
+            }
+        cards:
+          - type: markdown
+            content: "### Свет"
+          - type: markdown
+            content: "### Прихожая"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no226_wb_mr6cu_no226_k4
+                name: Бра зеркало
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no60_prikhozhaia_liustra
+                name: Люстра
+                icon: mdi:chandelier
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Холл"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no224_kholl_1et_bra
+                name: Бра картины
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no8_wb_mr6cu_no8_k4
+                name: Бра лестница
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no95_wb_mr6cu_no95_k5
+                name: Бра лестница
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no63_wb_mr6cu_no63_k6
+                name: Бра лестница
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no60_wb_mr6cu_no60_k1
+                name: Клумба Шары
+                icon: mdi:lightbulb
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no60_wb_mr6cu_no60_k3
+                name: Клумба Шары
+                icon: mdi:lightbulb
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Холл · трек DALI"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: light.flos_dali_wb_dali_65_bus_1_g1
+                name: Холл 1 эт
+                icon: mdi:track-light
+                vertical: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### С/У гостевой"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no81_wb_mr6cu_no81_k3
+                name: Бра зеркало
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no81_wb_mr6cu_no81_k4
+                name: Точечное освещение
+                icon: mdi:light-recessed
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Кабинет"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no81_wb_mr6cu_no81_k2
+                name: Люстра
+                icon: mdi:chandelier
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Гостевая спальня"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no158_wb_mr6cu_no158_k6
+                name: Трек 220
+                icon: mdi:track-light
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no60_wb_mr6cu_no60_k6
+                name: Бра изголовье левое
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no95_wb_mr6cu_no95_k3
+                name: Бра изголовье правое
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### С/У"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no81_wb_mr6cu_no81_k1
+                name: Бра зеркало
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no60_wb_mr6cu_no60_k2
+                name: Точетное освещение
+                icon: mdi:lightbulb
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Гардероб"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no71_wb_mr6cu_no71_k6
+                name: Точечное освещение
+                icon: mdi:light-recessed
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Кухня шефа"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no158_wb_mr6cu_no158_k1
+                name: Трек
+                icon: mdi:track-light
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Столовая"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no71_wb_mr6cu_no71_k2
+                name: Люстра стол
+                icon: mdi:chandelier
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no71_wb_mr6cu_no71_k1
+                name: Люстра остров
+                icon: mdi:chandelier
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Столовая · трек DALI"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: light.flos_dali_wb_dali_65_bus_1_g0
+                name: Кухня-столовая
+                icon: mdi:track-light
+                vertical: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Гостинная (2й свет)"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no57_wb_mr6cu_no57_k1
+                name: Люстра 1 камин
+                icon: mdi:chandelier
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no97_wb_mr6cu_no97_k6
+                name: Люстра 2 столовая
+                icon: mdi:chandelier
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no60_wb_mr6cu_no60_k5
+                name: Бра камин
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Гостинная (2й свет) · трек DALI"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: light.flos_dali_wb_dali_65_bus_1_g1
+                name: Холл 1 эт
+                icon: mdi:track-light
+                vertical: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Раздевалка"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no161_k5
+                name: Трек 220
+                icon: mdi:track-light
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### С/у · Раздевалка"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no95_wb_mr6cu_no95_k4
+                name: Точечное осв
+                icon: mdi:light-recessed
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no224_wb_mr6cu_no224_k1
+                name: Бра зеркало
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Бассейн"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no95_wb_mr6cu_no95_k6
+                name: Бра настенное
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no81_wb_mr6cu_no81_k5
+                name: Точечное осв
+                icon: mdi:light-recessed
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Бассейн · трек DALI"
+          - type: markdown
+            content: "### Коридор с гаража"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no158_k3
+                name: Трек 220
+                icon: mdi:track-light
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Гардероб · Коридор с гаража"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no158_wb_mr6cu_no158_k2
+                name: Трек 220
+                icon: mdi:track-light
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Стаф лестница 2эт"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no98_k3
+                name: Точечное осв
+                icon: mdi:light-recessed
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Стаф лестница 1эт"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no196_k4
+                name: Точечное осв
+                icon: mdi:light-recessed
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Серверная"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no196_k5
+                name: Овсещение трек
+                icon: mdi:track-light
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Гараж"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no71_wb_mr6cu_no71_k5
+                name: Армстронг
+                icon: mdi:lightbulb
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Подсветка"
+          - type: markdown
+            content: "### Прихожая"
+          - type: grid
+            columns: 6
+            square: false
+            cards:
+              - type: tile
+                entity: light.wb_led_no108_channel_1
+                name: Контурная подсветка потолка
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no108_channel_4
+                name: Контурная подсветка потолка
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no108_channel_3
+                name: Плинтус
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+          - type: markdown
+            content: "### Холл"
+          - type: grid
+            columns: 6
+            square: false
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no10_k1
+                name: Оникс
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: light.wb_led_no58_channel_3
+                name: Подсветка плинтус
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no52_wb_led_no52_channel_1
+                name: Подсветка плинтус
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no52_wb_led_no52_channel_2
+                name: Подсветка плинтус
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no52_wb_led_no52_channel_3
+                name: Подсветка плинтус
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no52_wb_led_no52_channel_4
+                name: Подсветка плинтус
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no1_wb_led_no1_channel_1
+                name: Подсветка плинтус
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no1_wb_led_no1_channel_4
+                name: Подсветка плинтус
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no50_channel_1
+                name: Арка подсветка
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no50_channel_2
+                name: Арка подсветка
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no50_channel_3
+                name: Арка подсветка
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no50_channel_4
+                name: Арка подсветка
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+          - type: markdown
+            content: "### Кабинет"
+          - type: grid
+            columns: 6
+            square: false
+            cards:
+              - type: tile
+                entity: light.wb_led_no107_channel_4
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+          - type: markdown
+            content: "### Гостевая спальня"
+          - type: grid
+            columns: 6
+            square: false
+            cards:
+              - type: tile
+                entity: light.wb_led_no49_channel_2
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+          - type: markdown
+            content: "### С/У"
+          - type: grid
+            columns: 6
+            square: false
+            cards:
+              - type: tile
+                entity: light.wb_led_no49_channel_1
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+          - type: markdown
+            content: "### Гардероб"
+          - type: grid
+            columns: 6
+            square: false
+            cards:
+              - type: tile
+                entity: light.wb_led_no20_channel_1
+                name: Подсветка шкаф
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no49_channel_3
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+          - type: markdown
+            content: "### Кухня шефа"
+          - type: grid
+            columns: 6
+            square: false
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no161_wb_mr6cu_no161_k6
+                name: Подсветка рабочей зоны зонтов
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: light.wb_led_no107_channel_2
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+          - type: markdown
+            content: "### Столовая"
+          - type: grid
+            columns: 6
+            square: false
+            cards:
+              - type: tile
+                entity: light.wb_led_no1_wb_led_no1_channel_2
+                name: Подсветка шкафов
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no107_channel_1
+                name: Подсветка шкафов
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no49_channel_4
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+          - type: markdown
+            content: "### Гостинная (2й свет)"
+          - type: grid
+            columns: 6
+            square: false
+            cards:
+              - type: tile
+                entity: light.wb_led_no56_channel_1
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no56_channel_2
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no56_channel_3
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no56_channel_4
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+          - type: markdown
+            content: "### Бассейн"
+          - type: grid
+            columns: 6
+            square: false
+            cards:
+              - type: tile
+                entity: light.wb_led_no1_channel_3
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no141_channel_1
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no141_channel_2
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no141_channel_3
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no141_channel_4
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+          - type: markdown
+            content: "### Коридор с гаража"
+          - type: grid
+            columns: 6
+            square: false
+            cards:
+              - type: tile
+                entity: light.wb_led_no108_channel_2
+                name: Подсветка плинтус
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+          - type: markdown
+            content: "### Гардероб · Коридор с гаража"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no81_k6
+                name: Подсветка шкаф
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+  - title: 2 этаж
+    path: floor2
+    icon: mdi:numeric-2-box
+    type: panel
+    cards:
+      - type: vertical-stack
+        card_mod:
+          style: |
+            ha-card {
+              background: transparent !important;
+              box-shadow: none !important;
+              padding: 8px 16px 32px !important;
+            }
+            :host {
+              --grid-card-gap: 12px !important;
+              background:
+                radial-gradient(circle at 12% 8%, rgba(0, 210, 255, 0.12) 0%, transparent 42%),
+                radial-gradient(circle at 88% 92%, rgba(185, 65, 255, 0.10) 0%, transparent 48%),
+                linear-gradient(165deg, #07090e 0%, #10141d 52%, #080a0f 100%) !important;
+            }
+        cards:
+          - type: markdown
+            content: "### Свет"
+          - type: markdown
+            content: "### Холл"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no87_k3
+                name: Бра картина
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no8_wb_mr6cu_no8_k4
+                name: Бра лестница
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no95_wb_mr6cu_no95_k5
+                name: Бра лестница
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no63_wb_mr6cu_no63_k6
+                name: Бра лестница
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Холл · трек DALI"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: light.flos_dali_wb_dali_65_bus_1_g2
+                name: Холл 2 эт
+                icon: mdi:track-light
+                vertical: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Коридор М1"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no128_wb_mr6cu_no128_k5
+                name: Трек 220
+                icon: mdi:track-light
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### М1 спальня"
+          - type: grid
+            columns: 6
+            square: false
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no63_k2
+                name: Бра изголовье левое
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no102_k5
+                name: Бра изголовье правое
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no98_wb_mr6cu_no98_k4
+                name: Люстра
+                icon: mdi:chandelier
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no149_wb_mr6cu_no149_k3
+                name: Трек 220
+                icon: mdi:track-light
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: light.wb_led_no44_channel_3
+                name: Подсвектка штор
+                icon: mdi:lightbulb
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+          - type: markdown
+            content: "### С/У М1"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no98_k1
+                name: Люстра
+                icon: mdi:chandelier
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no5_k5
+                name: Точечное осв помывочная
+                icon: mdi:light-recessed
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no98_k2
+                name: Точечное осв туалет
+                icon: mdi:light-recessed
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no149_k4
+                name: Трек 220
+                icon: mdi:track-light
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no102_k2
+                name: Бра Раковина
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Гардероб М1"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no146_wb_mr6cu_no146_k5
+                name: Трек 220
+                icon: mdi:track-light
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no5_wb_mr6cu_no5_k4
+                name: Люстра
+                icon: mdi:chandelier
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no10_k3
+                name: Бра столик
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no224_k3
+                name: Подсвектка остров
+                icon: mdi:lightbulb
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Постирочная"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no87_wb_mr6cu_no87_k5
+                name: Точечное осв
+                icon: mdi:light-recessed
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Детская комната девочки 2"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no57_wb_mr6cu_no57_k4
+                name: Люстра
+                icon: mdi:chandelier
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no9_k6
+                name: Трек 220
+                icon: mdi:track-light
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no63_wb_mr6cu_no63_k1
+                name: Бра изголовье левое
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no63_k5
+                name: Бра изголовье правое
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Гардероб"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no146_wb_mr6cu_no146_k2
+                name: Трек 220
+                icon: mdi:track-light
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### С/У"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no149_k1
+                name: Трек 220
+                icon: mdi:track-light
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no57_k6
+                name: Бра зеркало
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Детская комната Мальчика 1"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no146_wb_mr6cu_no146_k6
+                name: Трек 220
+                icon: mdi:track-light
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no97_wb_mr6cu_no97_k3
+                name: Люстра
+                icon: mdi:chandelier
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no57_wb_mr6cu_no57_k2
+                name: Бра изголовье левое
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no102_wb_mr6cu_no102_k4
+                name: Бра изголовье правое
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Гардероб · Мальчика 1"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no102_wb_mr6cu_no102_k3
+                name: Точечно осв
+                icon: mdi:light-recessed
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### С/У · · Мальчика 1"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no5_wb_mr6cu_no5_k1
+                name: Точечное осв
+                icon: mdi:light-recessed
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no63_wb_mr6cu_no63_k4
+                name: Бра зеркало
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### М2 спальня"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no9_k3
+                name: Трек 220
+                icon: mdi:track-light
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no5_wb_mr6cu_no5_k6
+                name: Люстра
+                icon: mdi:chandelier
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no102_k6
+                name: Бра изголовье левое
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no98_k5
+                name: Бра изголовье правое
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Гардероб · М2 спальня"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no9_k1
+                name: Трек 220
+                icon: mdi:track-light
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### С/У · · М2 спальня"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no128_k2
+                name: Трек 220
+                icon: mdi:track-light
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no5_k3
+                name: Бра зеркало
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no5_k2
+                name: Люстра
+                icon: mdi:chandelier
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Прихожая стаф"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no10_k4
+                name: Точечное осв
+                icon: mdi:light-recessed
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Кухня стаф"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no10_k4
+                name: Люстра
+                icon: mdi:chandelier
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### С/У стаф"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no97_k2
+                name: Точечное осв
+                icon: mdi:light-recessed
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Спальня стаф 1"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no10_k5
+                name: Люстра
+                icon: mdi:chandelier
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### С/У · стаф 1"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no10_k6
+                name: Точки
+                icon: mdi:lightbulb
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Спальня стаф 2"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no10_k2
+                name: Люстра
+                icon: mdi:chandelier
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Спальня стаф 3"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no97_k5
+                name: Люстра
+                icon: mdi:chandelier
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Подсветка"
+          - type: markdown
+            content: "### Холл"
+          - type: grid
+            columns: 6
+            square: false
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no87_k2
+                name: Оникс
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: light.wb_led_no51_channel_1
+                name: Подсветка плинтуса
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no51_channel_2
+                name: Подсветка плинтуса
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no51_channel_3
+                name: Подсветка плинтуса
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no51_channel_4
+                name: Подсветка плинтуса
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no50_channel_1
+                name: Арка подсветка
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no50_channel_2
+                name: Арка подсветка
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no50_channel_3
+                name: Арка подсветка
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no50_channel_4
+                name: Арка подсветка
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+          - type: markdown
+            content: "### С/У М1"
+          - type: grid
+            columns: 6
+            square: false
+            cards:
+              - type: tile
+                entity: light.wb_led_no44_channel_4
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+          - type: markdown
+            content: "### Гардероб М1"
+          - type: grid
+            columns: 6
+            square: false
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no87_k1
+                name: Подсветка шкафов
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: light.wb_led_no44_channel_2
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+          - type: markdown
+            content: "### Детская комната девочки 2"
+          - type: grid
+            columns: 6
+            square: false
+            cards:
+              - type: tile
+                entity: light.wb_led_no53_channel_3
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+          - type: markdown
+            content: "### Гардероб"
+          - type: grid
+            columns: 6
+            square: false
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no87_k6
+                name: Подсветка шкафов
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no150_k4
+                name: Подсветка зеркало
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: light.wb_led_no53_channel_2
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+          - type: markdown
+            content: "### Детская комната Мальчика 1"
+          - type: grid
+            columns: 6
+            square: false
+            cards:
+              - type: tile
+                entity: light.wb_led_no134_channel_2
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+          - type: markdown
+            content: "### Гардероб · Мальчика 1"
+          - type: grid
+            columns: 6
+            square: false
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no224_prikhozhaia_bra
+                name: Подсветка шкафов
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: light.wb_led_no134_channel_3
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+          - type: markdown
+            content: "### С/У · · Мальчика 1"
+          - type: grid
+            columns: 6
+            square: false
+            cards:
+              - type: tile
+                entity: light.wb_led_no134_channel_4
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+          - type: markdown
+            content: "### М2 спальня"
+          - type: grid
+            columns: 6
+            square: false
+            cards:
+              - type: tile
+                entity: light.wb_led_no134_channel_1
+                name: Посветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+          - type: markdown
+            content: "### Гардероб · М2 спальня"
+          - type: grid
+            columns: 6
+            square: false
+            cards:
+              - type: tile
+                entity: light.wb_led_no4_channel_1
+                name: Посветка шкафов
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no4_channel_4
+                name: Посветка шкафов
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+          - type: markdown
+            content: "### С/У · · М2 спальня"
+          - type: grid
+            columns: 6
+            square: false
+            cards:
+              - type: tile
+                entity: light.wb_led_no44_channel_1
+                name: Посветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+  - title: 3 этаж
+    path: floor3
+    icon: mdi:numeric-3-box
+    type: panel
+    cards:
+      - type: vertical-stack
+        card_mod:
+          style: |
+            ha-card {
+              background: transparent !important;
+              box-shadow: none !important;
+              padding: 8px 16px 32px !important;
+            }
+            :host {
+              --grid-card-gap: 12px !important;
+              background:
+                radial-gradient(circle at 12% 8%, rgba(0, 210, 255, 0.12) 0%, transparent 42%),
+                radial-gradient(circle at 88% 92%, rgba(185, 65, 255, 0.10) 0%, transparent 48%),
+                linear-gradient(165deg, #07090e 0%, #10141d 52%, #080a0f 100%) !important;
+            }
+        cards:
+          - type: markdown
+            content: "### Свет"
+          - type: markdown
+            content: "### Холл"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no87_wb_mr6cu_no87_k4
+                name: Бра картина
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no8_wb_mr6cu_no8_k4
+                name: Бра лестница
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no95_wb_mr6cu_no95_k5
+                name: Бра лестница
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no63_wb_mr6cu_no63_k6
+                name: Бра лестница
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Холл · трек DALI"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: light.flos_dali_wb_dali_65_bus_3_g0
+                name: Трек 1 холл 3 эт
+                icon: mdi:track-light
+                vertical: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: light.flos_dali_wb_dali_65_bus_3_g1
+                name: Трек 2 холл 3 эт
+                icon: mdi:track-light
+                vertical: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Спальня гараж"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no158_wb_mr6cu_no158_k4
+                name: Трек 220
+                icon: mdi:track-light
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no8_wb_mr6cu_no8_k5
+                name: Люстра
+                icon: mdi:chandelier
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no9_k5
+                name: Бра изголовье лвое
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no6_k3
+                name: Бра изголовье правое
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Гардероб"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no146_wb_mr6cu_no146_k1
+                name: Трек 220
+                icon: mdi:track-light
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no158_wb_mr6cu_no158_k5
+                name: Трек 220
+                icon: mdi:track-light
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### С/У"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no8_wb_mr6cu_no8_k3
+                name: Люстра
+                icon: mdi:chandelier
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no196_wb_mr6cu_no196_k3
+                name: Точечное осв
+                icon: mdi:light-recessed
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no149_wb_mr6cu_no149_k5
+                name: Бра зеркало
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Холл 2"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no196_k2
+                name: Трек 220
+                icon: mdi:track-light
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### С/У · Холл 2"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no8_wb_mr6cu_no8_k1
+                name: Точечное осв
+                icon: mdi:light-recessed
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no128_wb_mr6cu_no128_k6
+                name: Бра зеркало
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Кинотеатр"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no6_wb_mr6cu_no6_k5
+                name: Бра
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Кинотеатр · трек DALI"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: light.flos_dali_wb_dali_65_bus_2_g0
+                name: Кинотеатр 3 эт
+                icon: mdi:track-light
+                vertical: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Бильярд"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no6_wb_mr6cu_no6_k4
+                name: Люстра
+                icon: mdi:chandelier
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no9_wb_mr6cu_no9_k2
+                name: Бра
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Бильярд · трек DALI"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: light.flos_dali_wb_dali_65_bus_2_g2
+                name: Квадрат 1 бильярд
+                icon: mdi:track-light
+                vertical: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: light.flos_dali_wb_dali_65_bus_2_g1
+                name: Квадрат 2 меньший
+                icon: mdi:track-light
+                vertical: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Библиотека"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no196_wb_mr6cu_no196_k1
+                name: Трек 220
+                icon: mdi:track-light
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Спальня озеро"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no6_wb_mr6cu_no6_k2
+                name: Трек 220
+                icon: mdi:track-light
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no8_wb_mr6cu_no8_k2
+                name: Люстра
+                icon: mdi:chandelier
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no146_k3
+                name: Бра левое изголовье
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no6_k6
+                name: Бра правое изголовье
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Гардероб · озеро"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no9_wb_mr6cu_no9_k4
+                name: Трек 220
+                icon: mdi:track-light
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### С/У · · озеро"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no8_wb_mr6cu_no8_k6
+                name: Люстра
+                icon: mdi:chandelier
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no128_wb_mr6cu_no128_k3
+                name: Точечное осв
+                icon: mdi:light-recessed
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no149_wb_mr6cu_no149_k6
+                name: Бра зеркало
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Подсветка"
+          - type: markdown
+            content: "### Холл"
+          - type: grid
+            columns: 6
+            square: false
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no150_k3
+                name: Оникс
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: light.wb_led_no148_channel_1
+                name: Подсветка плинтус
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no148_channel_2
+                name: Подсветка плинтус
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no148_channel_3
+                name: Подсветка плинтус
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no148_channel_4
+                name: Подсветка плинтус
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no50_channel_1
+                name: Арка подсвека
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no50_channel_2
+                name: Арка подсвека
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no50_channel_3
+                name: Арка подсвека
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no50_channel_4
+                name: Арка подсвека
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+          - type: markdown
+            content: "### Спальня гараж"
+          - type: grid
+            columns: 6
+            square: false
+            cards:
+              - type: tile
+                entity: light.wb_led_no16_channel_3
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no16_channel_4
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+          - type: markdown
+            content: "### Гардероб"
+          - type: grid
+            columns: 6
+            square: false
+            cards:
+              - type: tile
+                entity: light.wb_led_no20_channel_4
+                name: Подсветка шкафов
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no16_channel_1
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+          - type: markdown
+            content: "### С/У"
+          - type: grid
+            columns: 6
+            square: false
+            cards:
+              - type: tile
+                entity: light.wb_led_no16_channel_2
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+          - type: markdown
+            content: "### С/У · Холл 2"
+          - type: grid
+            columns: 6
+            square: false
+            cards:
+              - type: tile
+                entity: light.wb_led_no187_channel_3
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+          - type: markdown
+            content: "### Бильярд"
+          - type: grid
+            columns: 6
+            square: false
+            cards:
+              - type: tile
+                entity: light.wb_led_no187_channel_1
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no187_channel_2
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no187_channel_4
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+          - type: markdown
+            content: "### Библиотека"
+          - type: grid
+            columns: 6
+            square: false
+            cards:
+              - type: tile
+                entity: light.wb_led_no169_channel_2
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+          - type: markdown
+            content: "### Спальня озеро"
+          - type: grid
+            columns: 6
+            square: false
+            cards:
+              - type: tile
+                entity: light.wb_led_no145_channel_2
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no145_channel_3
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no145_channel_4
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+          - type: markdown
+            content: "### Гардероб · озеро"
+          - type: grid
+            columns: 6
+            square: false
+            cards:
+              - type: tile
+                entity: light.wb_led_no4_channel_3
+                name: Подсветка шкафов
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+              - type: tile
+                entity: light.wb_led_no145_channel_1
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+          - type: markdown
+            content: "### С/У · · озеро"
+          - type: grid
+            columns: 6
+            square: false
+            cards:
+              - type: tile
+                entity: light.wb_led_no169_channel_1
+                name: Подсветка штор
+                icon: mdi:led-strip-variant
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+                features_position: bottom
+                features:
+                  - type: light-brightness
+  - title: Шторы
+    path: curtains
+    icon: mdi:curtains
+    type: panel
+    cards:
+      - type: vertical-stack
+        card_mod:
+          style: |
+            ha-card {
+              background: transparent !important;
+              box-shadow: none !important;
+              padding: 8px 16px 32px !important;
+            }
+            :host {
+              --grid-card-gap: 12px !important;
+              background:
+                radial-gradient(circle at 12% 8%, rgba(0, 210, 255, 0.12) 0%, transparent 42%),
+                radial-gradient(circle at 88% 92%, rgba(185, 65, 255, 0.10) 0%, transparent 48%),
+                linear-gradient(165deg, #07090e 0%, #10141d 52%, #080a0f 100%) !important;
+            }
+        cards:
+          - type: markdown
+            content: "### 1 этаж"
+          - type: markdown
+            content: "### Кабинет"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: cover.wb_mr6c_no114_curtain_1
+                name: Привод штор
+                icon: mdi:curtains
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: cover.wb_mr6c_no114_curtain_2
+                name: Привод штор
+                icon: mdi:curtains
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: cover.wb_mr6c_no114_curtain_3
+                name: Привод штор
+                icon: mdi:curtains
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Гостевая спальня"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: cover.wb_mr6c_no130_curtain_1
+                name: Привод штор
+                icon: mdi:curtains
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Столовая"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: cover.wb_mr6c_no120_curtain_3
+                name: Привод штор
+                icon: mdi:curtains
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: cover.wb_mr6c_no105_curtain_1
+                name: Привод штор
+                icon: mdi:curtains
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: cover.wb_mr6c_no105_curtain_2
+                name: Привод штор
+                icon: mdi:curtains
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: cover.wb_mr6c_no105_curtain_3
+                name: Привод штор
+                icon: mdi:curtains
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Гостинная (2й свет)"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: cover.wb_mr6cu_no93_curtain_1
+                name: Привод штор
+                icon: mdi:curtains
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: cover.wb_mr6cu_no93_curtain_2
+                name: Привод штор
+                icon: mdi:curtains
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: cover.wb_mr6cu_no93_curtain_3
+                name: Привод штор
+                icon: mdi:curtains
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: cover.wb_mr6c_no13_curtain_1
+                name: Привод штор
+                icon: mdi:curtains
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: cover.wb_mr6c_no13_curtain_2
+                name: Привод штор
+                icon: mdi:curtains
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: cover.wb_mr6c_no13_curtain_3
+                name: Привод тюль
+                icon: mdi:curtains
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: cover.wb_mr6cu_no79_curtain_1
+                name: Привод тюль
+                icon: mdi:curtains
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: cover.wb_mr6cu_no79_curtain_2
+                name: Привод тюль
+                icon: mdi:curtains
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: cover.wb_mr6cu_no79_curtain_3
+                name: Привод тюль
+                icon: mdi:curtains
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: cover.wb_mr6cu_no96_curtain_1
+                name: Привод тюль
+                icon: mdi:curtains
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Бассейн"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: cover.wb_mr6c_no160_curtain_1
+                name: Привод тюль
+                icon: mdi:curtains
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: cover.wb_mr6c_no160_curtain_2
+                name: Привод тюль
+                icon: mdi:curtains
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: cover.wb_mr6c_no160_curtain_3
+                name: Привод тюль
+                icon: mdi:curtains
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: cover.wb_mr6c_no120_curtain_1
+                name: Привод тюль
+                icon: mdi:curtains
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: cover.wb_mr6c_no120_curtain_2
+                name: Привод тюль
+                icon: mdi:curtains
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### 2 этаж"
+          - type: markdown
+            content: "### М1 спальня"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: cover.wb_mr6cu_no163_curtain_1
+                name: Привод штор
+                icon: mdi:curtains
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Детская комната девочки 2"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: cover.wb_mr6cu_no96_curtain_3
+                name: Привод штор
+                icon: mdi:curtains
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Детская комната Мальчика 1"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: cover.wb_mr6cu_no96_curtain_2
+                name: Привод штор
+                icon: mdi:curtains
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### М2 спальня"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: cover.wb_mr6cu_no163_curtain_2
+                name: Привод штор
+                icon: mdi:curtains
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### 3 этаж"
+          - type: markdown
+            content: "### Спальня гараж"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: cover.wb_mr6c_no54_curtain_3
+                name: Привод штор
+                icon: mdi:curtains
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Кинотеатр"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: cover.wb_mr6c_no54_curtain_2
+                name: Привод ролета
+                icon: mdi:curtains
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Спальня озеро"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: cover.wb_mr6c_no54_curtain_1
+                name: Привод штор
+                icon: mdi:curtains
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+  - title: Климат
+    path: climate
+    icon: mdi:thermostat
+    type: panel
+    cards:
+      - type: vertical-stack
+        card_mod:
+          style: |
+            ha-card {
+              background: transparent !important;
+              box-shadow: none !important;
+              padding: 8px 16px 32px !important;
+            }
+            :host {
+              --grid-card-gap: 12px !important;
+              background:
+                radial-gradient(circle at 12% 8%, rgba(0, 210, 255, 0.12) 0%, transparent 42%),
+                radial-gradient(circle at 88% 92%, rgba(185, 65, 255, 0.10) 0%, transparent 48%),
+                linear-gradient(165deg, #07090e 0%, #10141d 52%, #080a0f 100%) !important;
+            }
+        cards:
+          - type: markdown
+            content: "### Климат · монтаж 1-Wire"
+          - type: markdown
+            content: "### 1 этаж"
+          - type: markdown
+            content: "### Прихожая — нет датчика"
+          - type: markdown
+            content: "### Холл — нет датчика"
+          - type: markdown
+            content: "### С/У гостевой — нет датчика"
+          - type: markdown
+            content: "### Кабинет — нет датчика"
+          - type: markdown
+            content: "### Гостевая спальня — нет датчика"
+          - type: markdown
+            content: "### С/У — нет датчика"
+          - type: markdown
+            content: "### Гардероб — нет датчика"
+          - type: markdown
+            content: "### Кухня шефа — нет датчика"
+          - type: markdown
+            content: "### Столовая — нет датчика"
+          - type: markdown
+            content: "### Гостинная (2й свет) — нет датчика"
+          - type: markdown
+            content: "### Раздевалка — нет датчика"
+          - type: markdown
+            content: "### С/у · Раздевалка — нет датчика"
+          - type: markdown
+            content: "### Сауна — нет датчика"
+          - type: markdown
+            content: "### Бассейн — нет датчика"
+          - type: markdown
+            content: "### Хамам — нет датчика"
+          - type: markdown
+            content: "### 17Лестничный марш — нет датчика"
+          - type: markdown
+            content: "### Коридор с гаража — нет датчика"
+          - type: markdown
+            content: "### Гардероб · Коридор с гаража — нет датчика"
+          - type: markdown
+            content: "### Стаф лестница 2эт — нет датчика"
+          - type: markdown
+            content: "### Стаф лестница 1эт — нет датчика"
+          - type: markdown
+            content: "### Серверная — нет датчика"
+          - type: markdown
+            content: "### Гараж — нет датчика"
+          - type: markdown
+            content: "### 2 этаж"
+          - type: markdown
+            content: "### Холл — нет датчика"
+          - type: markdown
+            content: "### Коридор М1 — нет датчика"
+          - type: markdown
+            content: "### М1 спальня — нет датчика"
+          - type: markdown
+            content: "### С/У М1 — нет датчика"
+          - type: markdown
+            content: "### Гардероб М1 — нет датчика"
+          - type: markdown
+            content: "### Лестничный марш — нет датчика"
+          - type: markdown
+            content: "### Постирочная — нет датчика"
+          - type: markdown
+            content: "### Детская комната девочки 2 — нет датчика"
+          - type: markdown
+            content: "### Гардероб — нет датчика"
+          - type: markdown
+            content: "### С/У — нет датчика"
+          - type: markdown
+            content: "### Детская комната Мальчика 1 — нет датчика"
+          - type: markdown
+            content: "### Гардероб · Мальчика 1 — нет датчика"
+          - type: markdown
+            content: "### С/У · · Мальчика 1 — нет датчика"
+          - type: markdown
+            content: "### М2 спальня — нет датчика"
+          - type: markdown
+            content: "### Гардероб · М2 спальня — нет датчика"
+          - type: markdown
+            content: "### С/У · · М2 спальня — нет датчика"
+          - type: markdown
+            content: "### Лестничный марш стаф — нет датчика"
+          - type: markdown
+            content: "### Прихожая стаф — нет датчика"
+          - type: markdown
+            content: "### Кухня стаф — нет датчика"
+          - type: markdown
+            content: "### С/У стаф — нет датчика"
+          - type: markdown
+            content: "### Спальня стаф 1 — нет датчика"
+          - type: markdown
+            content: "### С/У · стаф 1 — нет датчика"
+          - type: markdown
+            content: "### Спальня стаф 2 — нет датчика"
+          - type: markdown
+            content: "### Спальня стаф 3 — нет датчика"
+          - type: markdown
+            content: "### 3 этаж"
+          - type: markdown
+            content: "### Холл — нет датчика"
+          - type: markdown
+            content: "### Спальня гараж — нет датчика"
+          - type: markdown
+            content: "### Гардероб — нет датчика"
+          - type: markdown
+            content: "### С/У — нет датчика"
+          - type: markdown
+            content: "### Холл 2 — нет датчика"
+          - type: markdown
+            content: "### С/У · Холл 2 — нет датчика"
+          - type: markdown
+            content: "### Кинотеатр — нет датчика"
+          - type: markdown
+            content: "### Бильярд — нет датчика"
+          - type: markdown
+            content: "### Библиотека — нет датчика"
+          - type: markdown
+            content: "### Спальня озеро — нет датчика"
+          - type: markdown
+            content: "### Гардероб · озеро — нет датчика"
+          - type: markdown
+            content: "### С/У · · озеро — нет датчика"
+          - type: markdown
+            content: "### Подвал"
+          - type: markdown
+            content: "### Щитовая и лестничный марш — нет датчика"
+          - type: markdown
+            content: "### Бойлерная — нет датчика"
+          - type: markdown
+            content: "### Техническое помещение — нет датчика"
+          - type: markdown
+            content: "### Чаша бассейна — нет датчика"
+  - title: Улица
+    path: street
+    icon: mdi:tree
+    type: panel
+    cards:
+      - type: vertical-stack
+        card_mod:
+          style: |
+            ha-card {
+              background: transparent !important;
+              box-shadow: none !important;
+              padding: 8px 16px 32px !important;
+            }
+            :host {
+              --grid-card-gap: 12px !important;
+              background:
+                radial-gradient(circle at 12% 8%, rgba(0, 210, 255, 0.12) 0%, transparent 42%),
+                radial-gradient(circle at 88% 92%, rgba(185, 65, 255, 0.10) 0%, transparent 48%),
+                linear-gradient(165deg, #07090e 0%, #10141d 52%, #080a0f 100%) !important;
+            }
+        cards:
+          - type: markdown
+            content: "### Улица по астроному"
+          - type: markdown
+            content: "### Освещение архитектурное"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no226_k6
+                name: Бра фасад
+                icon: mdi:outdoor-lamp
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no226_k5
+                name: Бра фасад
+                icon: mdi:outdoor-lamp
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no57_k5
+                name: Бра фасад 2 этаж
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no97_k4
+                name: Фасад стафф
+                icon: mdi:office-building
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no128_k4
+                name: Фасад 3 этаж
+                icon: mdi:office-building-outline
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no146_k4
+                name: Фасад 3 этаж
+                icon: mdi:office-building-outline
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Ландшафтное освещение"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no78_k1
+                name: Акцент озеро
+                icon: mdi:waves
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no78_k3
+                name: Акцент ворота
+                icon: mdi:gate
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no97_k1
+                name: Столбики левая сторона
+                icon: mdi:lamp
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no78_k6
+                name: Столбики правая сторона
+                icon: mdi:lamp
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Забор"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no78_k2
+                name: Забор
+                icon: mdi:fence
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### Балконы"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: switch.wb_mr6cu_no71_wb_mr6cu_no71_k3
+                name: Спальня 1 этаж
+                icon: mdi:balcony
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no71_k4
+                name: Главный вход · люстры
+                icon: mdi:ceiling-light
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no98_ulitsa_bra
+                name: Бра главный вход
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no102_wb_mr6cu_no102_k1
+                name: Мастер 1 · терраса
+                icon: mdi:terrace
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no226_wb_mr6cu_no226_k3
+                name: Люстра столовая
+                icon: mdi:chandelier
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no226_wb_mr6cu_no226_k2
+                name: Бра кабинет 1 этаж
+                icon: mdi:wall-sconce
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle

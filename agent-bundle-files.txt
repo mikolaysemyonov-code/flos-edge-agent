@@ -29,6 +29,7 @@ runtime-desk-mark-sheet.mjs
 runtime-desk-links-sheet.mjs
 desk-ha-dashboard-recipe.json
 desk-ha-dashboard-curtains.yaml
+desk-ha-dashboard-cottage.yaml
 runtime-desk-pour-user.mjs
 runtime-desk-pour-climate.mjs
 runtime-desk-pour-climate-loop.mjs

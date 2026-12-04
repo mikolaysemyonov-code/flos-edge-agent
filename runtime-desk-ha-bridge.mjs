@@ -13,6 +13,7 @@ import { daliGroupLevelCommands, daliGroupTempCommands, daliSendCommands, resolv
 import {
   buildHaRawDiscovery,
   ghostHaDiscoveryTopics,
+  haDaliFromVirtCell,
   haDaliGroupTarget,
   haDaliCommandFromPayload,
   haDaliEchoIgnored,
@@ -951,6 +952,21 @@ export function onDeskHaBusTraffic(topic, buf) {
   }
   if (!parsed.isCommand) {
     state.values.set(parsed.stateTopic, text);
+    const virtDali = haDaliFromVirtCell(parsed.deviceTopicKey, parsed.controlId);
+    if (virtDali) {
+      if (virtDali.field === "bri") {
+        const n = Number(text);
+        if (Number.isFinite(n)) rememberHaDaliPct(virtDali.gateway, virtDali.channelId, n);
+      } else if (virtDali.field === "switch") {
+        const on = text === "1" || /^true|on$/i.test(String(text));
+        if (!on) rememberHaDaliPct(virtDali.gateway, virtDali.channelId, 0);
+        else {
+          const last = Number(state.lastDaliBri.get(daliBriKey(virtDali.gateway, virtDali.channelId)));
+          rememberHaDaliPct(virtDali.gateway, virtDali.channelId, last > 0 ? last : 100);
+        }
+      }
+      return;
+    }
     const dali = haDaliGroupTarget(parsed.deviceTopicKey, parsed.controlId);
     if (dali?.controlId === "wanted_level") {
       const n = Number(text);
@@ -1196,9 +1212,19 @@ function connectPair(cfg) {
     local.subscribe("homeassistant/#", { qos: 0 }, () => {});
     local.subscribe("/devices/form_logic_os/controls/#", { qos: 0 }, () => {});
     local.subscribe("devices/form_logic_os/controls/#", { qos: 0 }, () => {});
+    subscribeHaCommandTopics(local);
     if (hostIsThisController(cfg.host)) scheduleDiscover();
   });
-  local.on("message", onBrokerMessage);
+  local.on("message", (topic, buf, packet) => {
+    if (onDeskHaCoverCommand(topic, buf, packet)) return;
+    if (onDeskHaDaliCommand(topic, buf, packet)) return;
+    const t = String(topic || "");
+    if (/\/?flos\/dali\/[^/]+\/[^/]+\/(state|bri)$/i.test(t)) {
+      publishToHaBroker(t, buf ? buf.toString("utf8") : "", true);
+      return;
+    }
+    onBrokerMessage(topic, buf, packet);
+  });
   local.on("offline", () => {
     state.localOk = false;
   });

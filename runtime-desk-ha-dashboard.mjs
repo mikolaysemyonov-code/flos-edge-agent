@@ -17,3 +17,7 @@ export function deskHaDashboardYaml() {
   const file = path.join(DIR, rec.yaml || "desk-ha-dashboard-curtains.yaml");
   return fs.readFileSync(file, "utf8");
 }
+
+export function deskHaCottageDashboardYaml() {
+  return fs.readFileSync(path.join(DIR, "desk-ha-dashboard-cottage.yaml"), "utf8");
+}

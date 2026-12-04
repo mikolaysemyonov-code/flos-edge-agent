@@ -36,6 +36,20 @@ export function haDaliGroupTarget(deviceTopicKey, controlId) {
   };
 }
 
+/** Ячейка form_logic_os d_wb_dali_65_bus_1_g0 → группа HA. */
+export function haDaliFromVirtCell(deviceTopicKey, controlId) {
+  if (String(deviceTopicKey || "") !== "form_logic_os") return null;
+  const m = /^d_(wb_(?:mdali_3|mdali|dali)_\d+)_bus_(\d+)_g(\d+)(_bri|_temp)?$/i.exec(String(controlId || ""));
+  if (!m) return null;
+  const gateway = m[1].replace(/^wb_mdali_3_/i, "wb-mdali-3_").replace(/^wb_/, "wb-");
+  const hit = haDaliGroupTarget(gateway, `bus_${m[2]}_g${Number(m[3])}`);
+  if (!hit) return null;
+  return {
+    ...hit,
+    field: m[4] === "_temp" ? "temp" : m[4] === "_bri" ? "bri" : "switch",
+  };
+}
+
 export function parseHaRawTopic(topic) {
   const t = String(topic || "").trim();
   const m = /^\/?devices\/([^/]+)\/controls\/([^/]+)(\/on)?$/i.exec(t);

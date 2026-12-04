@@ -29,7 +29,7 @@ import { deskLinksXlsx } from "./runtime-desk-links-sheet.mjs";
 import { buildDeskKeysXlsx, buildDeskPassportXlsx } from "./runtime-desk-passport.mjs";
 import { applyMarksToShelves, readDeskDocument, replaceDeskDocument } from "./runtime-desk-marking.mjs";
 import { applyMarkSheetRows, markSheetRows, markSheetXlsx, parseMarkSheet } from "./runtime-desk-mark-sheet.mjs";
-import { deskHaDashboardRecipe, deskHaDashboardYaml } from "./runtime-desk-ha-dashboard.mjs";
+import { deskHaCottageDashboardYaml, deskHaDashboardRecipe, deskHaDashboardYaml } from "./runtime-desk-ha-dashboard.mjs";
 import { findContinuousOutputClash, findScheduleOutputClash } from "./runtime-desk-solutions.mjs";
 import {
   buildDeskPourPackage,
@@ -1119,6 +1119,15 @@ export function runtimeHttpPathHandler(req, res) {
     res.statusCode = 200;
     res.setHeader("content-type", "text/yaml; charset=utf-8");
     res.setHeader("content-disposition", 'attachment; filename="ha-curtains.yaml"');
+    res.setHeader("cache-control", "no-store");
+    res.end(yaml);
+    return true;
+  }
+  if (method === "GET" && urlPath === "/runtime/desk-ha-dashboard-cottage.yaml") {
+    const yaml = deskHaCottageDashboardYaml();
+    res.statusCode = 200;
+    res.setHeader("content-type", "text/yaml; charset=utf-8");
+    res.setHeader("content-disposition", 'attachment; filename="ha-cottage.yaml"');
     res.setHeader("cache-control", "no-store");
     res.end(yaml);
     return true;
