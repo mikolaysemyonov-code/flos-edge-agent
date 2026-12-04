@@ -33,12 +33,12 @@ import { handleDeskCurtainMqtt, startDeskCurtainLoop } from "./runtime-desk-pour
 import { handleDeskDaliHoldMqtt, startDeskDaliHoldLoop } from "./runtime-desk-pour-dali-hold.mjs";
 import { handleDeskFlRtMqtt, startDeskFlRtLoop } from "./runtime-desk-pour-flrt.mjs";
 import { handleDeskLedHoldMqtt, startDeskLedHoldLoop } from "./runtime-desk-pour-led-hold.mjs";
-import { handleDeskClimateMqtt, startDeskClimateLoop } from "./runtime-desk-pour-climate-loop.mjs";
-import { handleDeskOccupancyMqtt, startDeskOccupancyLoop } from "./runtime-desk-pour-occupancy.mjs";
-import { handleDeskSceneMqtt, startDeskSceneLoop } from "./runtime-desk-pour-scene-loop.mjs";
+import { startDeskClimateLoop } from "./runtime-desk-pour-climate-loop.mjs";
+import { handleDeskOccupancyMqtt, isDeskOccupancySensorTopic, startDeskOccupancyLoop } from "./runtime-desk-pour-occupancy.mjs";
+import { startDeskSceneLoop } from "./runtime-desk-pour-scene-loop.mjs";
 import { startDeskCronLoop } from "./runtime-desk-pour-cron-loop.mjs";
-import { handleDeskAudioMqtt, startDeskAudioLoop } from "./runtime-desk-pour-audio-loop.mjs";
-import { handleDeskMasterMqtt, startDeskMasterLoop } from "./runtime-desk-pour-master.mjs";
+import { startDeskAudioLoop } from "./runtime-desk-pour-audio-loop.mjs";
+import { startDeskMasterLoop } from "./runtime-desk-pour-master.mjs";
 import { bindDeskEclerPublish, onDeskEclerCommand } from "./runtime-desk-ecler-rpc.mjs";
 import { isMarkShieldDiscoverableDeviceKey } from "./lib/mark-shield-discoverable-device.mjs";
 import { countOfflineDevices } from "./runtime-desk-shelves.mjs";
@@ -50,7 +50,7 @@ import {
 } from "./wb-rules-journal-incidents.mjs";
 
 /** Одна строка в heartbeat и snapshot — иначе UI врёт версией. */
-const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-415";
+const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-416";
 
 /** Prefer `FLOS_*` (FL OS); fall back to legacy `REACTOR_*` for existing deployments. */
 function env(primary, legacy) {
@@ -1683,29 +1683,30 @@ function ingestMqttMirrorMessage(topic, buf, packet) {
   const isCtl = ctlParts[0] === "devices" && ctlParts[2] === "controls" && ctlParts.length >= 4;
   if (isCtl) {
     const payload = buf && buf.length ? String(buf) : "";
+    const dev = ctlParts[1] || "";
+    const ctl = ctlParts[3] || "";
     try {
-      handleDeskFlRtMqtt(normalized, payload);
-      handleDeskDaliHoldMqtt(normalized, payload);
-      handleDeskLedHoldMqtt(normalized, payload);
-      noteDeskHits("curtain", handleDeskCurtainMqtt(normalized, payload));
-      noteDeskHits("occupancy", handleDeskOccupancyMqtt(normalized, payload));
+      if (dev === "form_logic_os") {
+        handleDeskFlRtMqtt(normalized, payload);
+      } else if (isDeskOccupancySensorTopic("/devices/" + dev + "/controls/" + ctl)) {
+        noteDeskHits("occupancy", handleDeskOccupancyMqtt("/devices/" + dev + "/controls/" + ctl, payload));
+      } else if (/Input|IN\d|^EXT/i.test(ctl)) {
+        handleDeskDaliHoldMqtt(normalized, payload);
+        handleDeskLedHoldMqtt(normalized, payload);
+      } else if (/Curtain|Actuator/i.test(ctl)) {
+        noteDeskHits("curtain", handleDeskCurtainMqtt(normalized, payload));
+      }
     } catch {
       /* ignore */
     }
-    if (!quiet) {
-      try {
-        noteDeskHits("climate", handleDeskClimateMqtt(normalized, payload));
-        noteDeskHits("scene", handleDeskSceneMqtt(normalized, payload));
-        noteDeskHits("audio", handleDeskAudioMqtt(normalized, payload));
-        noteDeskHits("master", handleDeskMasterMqtt(normalized, payload));
-      } catch {
-        /* ignore */
-      }
-    }
   }
   const parts = normalized.split("/").filter(Boolean);
-  const importedAt = new Date().toISOString();
-  mqttMirrorState.lastMsgAt = importedAt;
+  const nowMs = Date.now();
+  if (!mqttMirrorState.lastMsgAtMs || nowMs - mqttMirrorState.lastMsgAtMs >= 1000) {
+    mqttMirrorState.lastMsgAt = new Date(nowMs).toISOString();
+    mqttMirrorState.lastMsgAtMs = nowMs;
+  }
+  const importedAt = mqttMirrorState.lastMsgAt;
   const deviceTopicKey = parts[1] || "";
   const topicPath =
     parts.length === 4 && parts[0] === "devices" && parts[2] === "meta" && parts[3] === "error"

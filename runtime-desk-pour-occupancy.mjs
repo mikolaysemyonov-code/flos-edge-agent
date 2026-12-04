@@ -15,6 +15,9 @@ export const DESK_OCCUPANCY_IDS = new Set([
 const timers = new Map();
 let publishFn = null;
 let started = false;
+let bindCache = null;
+let bindCacheAt = 0;
+let sensorSet = null;
 
 function pathOf(c) {
   if (!c?.deviceTopicKey || !c?.controlId) return "";
@@ -43,6 +46,7 @@ function defaults(sid) {
 }
 
 export function listDeskOccupancyBindings(solutions) {
+  if (solutions == null && bindCache && Date.now() - bindCacheAt < 8000) return bindCache;
   const list = Array.isArray(solutions) ? solutions : readDeskDocument().solutions || [];
   const out = [];
   for (const sol of list) {
@@ -62,7 +66,18 @@ export function listDeskOccupancyBindings(solutions) {
       offDelayMs: Math.max(0, Math.floor(Number.isFinite(off) ? off : d.offDelay)) * 1000,
     });
   }
+  if (solutions == null) {
+    bindCache = out;
+    bindCacheAt = Date.now();
+    sensorSet = new Set(out.map((b) => b.sensor));
+  }
   return out;
+}
+
+export function isDeskOccupancySensorTopic(topic) {
+  const key = String(topic || "").replace(/\/on$/, "");
+  listDeskOccupancyBindings();
+  return Boolean(sensorSet && sensorSet.has(key));
 }
 
 function apply(b, pct, pub) {
@@ -72,6 +87,9 @@ function apply(b, pct, pub) {
 export function resetDeskOccupancyState() {
   for (const t of timers.values()) clearTimeout(t);
   timers.clear();
+  bindCache = null;
+  bindCacheAt = 0;
+  sensorSet = null;
 }
 
 export function handleDeskOccupancyMqtt(topic, payload, publish, opts = {}) {
