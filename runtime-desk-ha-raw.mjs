@@ -251,12 +251,14 @@ export function haNamedDaliFromShelves(shelves) {
   for (const shelf of Array.isArray(shelves) ? shelves : []) {
     const key = String(shelf?.deviceTopicKey || "").trim();
     for (const ch of Array.isArray(shelf?.channels) ? shelf.channels : []) {
-      const title = haDaliHaTitle(ch?.name || ch?.title);
-      if (!key || !title) continue;
+      const raw = String(ch?.name || ch?.title || "").trim();
+      if (!key || /^свобод/i.test(raw)) continue;
+      if (!haDaliGroupTarget(key, ch.controlId)) continue;
+      const title = haDaliHaTitle(raw);
       const row = buildHaRawDiscovery(key, ch.controlId, title);
       if (!row?.gateway || seen.has(row.uniqueId)) continue;
       seen.add(row.uniqueId);
-      out.push({ ...row, named: true });
+      out.push({ ...row, named: Boolean(title) });
     }
   }
   return out;
@@ -330,7 +332,7 @@ export function buildHaRawDiscovery(deviceTopicKey, controlId, title) {
         brightness_state_topic: topics.brightness,
         brightness_scale: 100,
         on_command_type: "brightness",
-        optimistic: true,
+        optimistic: false,
         has_entity_name: false,
         device: {
           identifiers: ["flos_" + dali.gateway],
@@ -508,13 +510,7 @@ export function shouldTombstoneHaDiscovery(topic, payload, keepTopics) {
   }
   if (/^fl_form_logic|^fl_reactor/.test(uid)) return false;
   if (/^flos_dali_/.test(uid) || /\/flos_dali_/.test(t)) return false;
-  if (
-    /homeassistant\/light\//.test(t) &&
-    /wb-?dali|wanted_level/i.test(`${t} ${uid} ${stateTopic}`) &&
-    !/flos_dali/.test(`${t} ${uid}`)
-  ) {
-    return true;
-  }
+  if (/homeassistant\/light\//.test(t) && /wb-?dali|wanted_level/i.test(`${t} ${uid} ${stateTopic}`)) return false;
   if (/homeassistant\/cover\//.test(t) && !/flos_led|flos_raw|flos_ha/.test(`${t} ${uid}`)) return false;
   if (/^flos_led_|^flos_raw_/.test(uid) || /flos_led_|flos_raw_/.test(t)) return true;
   const keep = keepTopics instanceof Set ? keepTopics : new Set(keepTopics || []);

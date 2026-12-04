@@ -352,6 +352,7 @@ function rememberHaDaliPct(gateway, channelId, pct) {
   const n = Number(pct);
   if (Number.isFinite(n) && n > 0) state.lastDaliBri.set(daliBriKey(gateway, channelId), n);
   publishHaDaliState(gateway, channelId, pct);
+  publishNativeDaliWanted(gateway, channelId, Number.isFinite(n) ? n : 0);
 }
 
 function bumpDaliGen(gateway, channelId) {
@@ -609,12 +610,14 @@ function legacyHaUniqueIds(deviceTopicKey, controlId) {
 }
 
 function tombstoneUniqueId(uniqueId) {
+  const id = String(uniqueId || "");
+  if (!id || /^flos_dali_/.test(id)) return;
   const client = state.remote || state.local;
   for (const kind of ["light", "switch", "cover", "binary_sensor", "climate"]) {
-    pub(client, `homeassistant/${kind}/${uniqueId}/config`, "", true);
+    pub(client, `homeassistant/${kind}/${id}/config`, "", true);
   }
-  state.discovered.delete(uniqueId);
-  state.entities.delete(uniqueId);
+  state.discovered.delete(id);
+  state.entities.delete(id);
 }
 
 function tombstoneGhosts(deviceTopicKey, controlId, force) {
@@ -749,7 +752,7 @@ function allLoadRows() {
   const byId = new Map();
   const add = (deviceTopicKey, controlId, title) => {
     if (climateCoils.has(String(deviceTopicKey || "") + "\0" + String(controlId || ""))) return;
-    if (haDaliGroupTarget(deviceTopicKey, controlId) && !haDaliHaTitle(title)) return;
+    if (haDaliGroupTarget(deviceTopicKey, controlId) && /^свобод/i.test(String(title || ""))) return;
     if (haRawIsDriveControl(controlId)) return;
     if (haRawIsSlavedRelay(controlId, driveKeys.has(deviceTopicKey), deviceTopicKey)) return;
     const row = buildHaRawDiscovery(deviceTopicKey, controlId, title);
@@ -1036,6 +1039,7 @@ function pulseNamedDaliState() {
     const want = Number(state.daliWanted.get(daliBriKey(e.gateway, e.channelId)));
     if (Number.isFinite(want)) {
       publishHaDaliState(e.gateway, e.channelId, want);
+      publishNativeDaliWanted(e.gateway, e.channelId, want);
       continue;
     }
     const st = haDaliTopics(e.gateway, e.channelId).state;
@@ -1220,6 +1224,8 @@ function connectPair(cfg) {
 
 export function republishNamedDaliHa() {
   if (!state.running) startDeskHaBridge({ host: "127.0.0.1", port: 1883 });
+  const named = haNamedDaliFromShelves(loadShelves());
+  const keep = new Set(named.map((r) => r.uniqueId));
   const gws = new Set();
   for (const s of loadShelves()) {
     const gw = String(s?.deviceTopicKey || "");
@@ -1229,13 +1235,15 @@ export function republishNamedDaliHa() {
     for (let bus = 1; bus <= 3; bus += 1) {
       for (let g = 0; g <= 15; g += 1) {
         const cid = `bus_${bus}_g${g}`;
-        for (const uid of legacyHaDaliUniqueIds(gw, cid)) tombstoneUniqueId(uid);
-        tombstoneUniqueId(haDaliUniqueId(gw, cid));
+        const canon = haDaliUniqueId(gw, cid);
+        for (const uid of legacyHaDaliUniqueIds(gw, cid)) {
+          if (uid !== canon && !keep.has(uid)) tombstoneUniqueId(uid);
+        }
       }
     }
   }
   const names = [];
-  for (const row of haNamedDaliFromShelves(loadShelves())) {
+  for (const row of named) {
     publishDiscovery(row);
     echoRetained(row);
     names.push(String(row.payload?.name || ""));
