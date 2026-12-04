@@ -144,6 +144,28 @@ export function parsePouredRuleRows(source, filename) {
     if (kind === "core") continue;
     rows.push({ id, title, kind, file, contacts: uniq });
   }
+  const ownerRe = /\/\/ desk_sol_owner:([^\n]+)\n([\s\S]*?)\/\/ desk_sol_end:\1/g;
+  while ((m = ownerRe.exec(text))) {
+    const owner = String(m[1] || "").trim();
+    if (!owner || owner.startsWith("__")) continue;
+    const id = "desk_sol_" + owner;
+    if (rows.some((r) => r.id === id || String(r.id).startsWith(id + "_"))) continue;
+    const contacts = [];
+    const lineRe = /\/\/ (?:load|when) (wb-[a-z0-9-]+(?:_\d+)?)\/([^\n]+)/gi;
+    let c;
+    while ((c = lineRe.exec(m[2]))) {
+      const deviceTopicKey = liveDeskDeviceKey(c[1]);
+      const controlId = String(c[2] ?? "")
+        .trim()
+        .replace(/\s+(?:Single|Shortlong|Long|Short|Double)\s+Press(?:\s+Counter)?$/i, "")
+        .replace(/\s+counter$/i, "")
+        .replace(/\s+Counter$/i, "")
+        .trim();
+      if (!isDeskShelfChannelControl(controlId, deviceTopicKey)) continue;
+      contacts.push({ deviceTopicKey, controlId });
+    }
+    rows.push({ id, title: "", kind: "user", file, contacts: uniqueContacts(contacts) });
+  }
   return rows;
 }
 

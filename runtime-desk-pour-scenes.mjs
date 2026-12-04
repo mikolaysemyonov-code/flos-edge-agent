@@ -89,6 +89,8 @@ export function emitDeskScene(sol) {
       (sol.id ? "// карточка " + sol.id + "\n" : "") +
       "// when " +
       when +
+      "\n" +
+      loads.map((p) => "// load " + p).join("\n") +
       "\n"
     );
   }
