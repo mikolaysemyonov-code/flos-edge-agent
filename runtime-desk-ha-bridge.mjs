@@ -378,11 +378,11 @@ function queueHaDaliDrive(gateway, channelId, pct, opts = {}) {
     if (mqttId) {
       noteFlRtPhysHold(mqttId, "wanted_level", n, 12000);
       publishLoadLevel(`${mqttId}/wanted_level`, n, (topic, payload) => {
-        pub(state.local, topic, payload, false);
+        pubBus(topic, payload, false);
       });
     }
     const w = haDaliWantedCommand(gateway, channelId, n);
-    if (w) pub(state.local, w.topic, w.payload, false);
+    if (w) pubBus(w.topic, w.payload, false);
   }
   setTimeout(() => {
     if (Number(state.daliWanted.get(key)) !== n) return;
@@ -516,8 +516,9 @@ function applyNativeCoverCommand(parsed, text) {
     pubBus(closeT, "0", false);
     return true;
   }
-  const open = cmd === "OPEN" || (pair.dir === "open" && (cmd === "1" || cmd === "ON" || cmd === "TRUE"));
-  const close = cmd === "CLOSE" || (pair.dir === "close" && (cmd === "1" || cmd === "ON" || cmd === "TRUE"));
+  const pulse = cmd === "1" || cmd === "ON" || cmd === "TRUE";
+  const open = cmd === "OPEN" || ((pair.dir === "open" || !pair.dir) && pulse);
+  const close = cmd === "CLOSE" || (pair.dir === "close" && pulse);
   if (!open && !close) return false;
   state.coverHold.set(key, { dir: open ? "open" : "close", until: Date.now() + 25000 });
   if (open) {
@@ -639,7 +640,6 @@ function publishDiscovery(row) {
       if (uid !== row.uniqueId) tombstoneUniqueId(uid);
     }
   }
-  if (row.kind === "drive") return;
   if (!state.discovered.has(row.uniqueId)) tombstoneGhosts(row.deviceTopicKey, row.controlId);
   const first = state.discovered.size === 0;
   pub(state.remote, row.topic, JSON.stringify(row.payload), true);
@@ -654,7 +654,7 @@ function offerDiscovery(parsed) {
     return null;
   }
   const row = buildHaRawDiscovery(parsed.deviceTopicKey, parsed.controlId);
-  if (!row || row.kind === "drive") return null;
+  if (!row) return null;
   if (!state.discovered.has(row.uniqueId)) {
     publishDiscovery(row);
     echoRetained(row);
@@ -753,7 +753,6 @@ function allLoadRows() {
   const add = (deviceTopicKey, controlId, title) => {
     if (climateCoils.has(String(deviceTopicKey || "") + "\0" + String(controlId || ""))) return;
     if (haDaliGroupTarget(deviceTopicKey, controlId) && /^свобод/i.test(String(title || ""))) return;
-    if (haRawIsDriveControl(controlId)) return;
     if (haRawIsSlavedRelay(controlId, driveKeys.has(deviceTopicKey), deviceTopicKey)) return;
     const row = buildHaRawDiscovery(deviceTopicKey, controlId, title);
     if (!row) return;
@@ -921,7 +920,8 @@ function assistBrightnessZero(parsed, payload) {
 export function onDeskHaBusTraffic(topic, buf) {
   const parsed = parseHaRawTopic(topic);
   const textEarly = buf ? buf.toString("utf8") : "";
-  if (parsed?.isCommand && applyHaDaliCommand(parsed, textEarly)) return;
+  if (parsed?.isCommand && applyNativeCoverCommand(parsed, textEarly)) return;
+  if (parsed?.isCommand && applyHaDaliCommand(parsed, textEarly, { writeMqtt: true })) return;
   if (!state.running) return;
   if (!parsed) return;
   if (haRawIsSlavedRelay(parsed.controlId, state.driveKeys.has(parsed.deviceTopicKey), parsed.deviceTopicKey)) {
@@ -989,7 +989,8 @@ function onBrokerMessage(topic, buf) {
     return;
   }
   if (parsed?.isCommand) {
-    if (applyHaDaliCommand(parsed, text)) return;
+    if (applyNativeCoverCommand(parsed, text)) return;
+    if (applyHaDaliCommand(parsed, text, { writeMqtt: true })) return;
     assistLedCommand(parsed, text);
     assistBrightnessZero(parsed, text);
     if (state.remote && state.remote !== state.local) onRemoteMessage(topic, buf);
@@ -1103,7 +1104,7 @@ function startHaDaliSidekick(alreadyHost) {
     state.lastError = String(err?.message || err || "ha_dali_mqtt");
   });
   c.on("message", (topic, buf, packet) => {
-    onDeskHaDaliCommand(topic, buf, packet);
+    onRemoteMessage(topic, buf, packet);
   });
 }
 

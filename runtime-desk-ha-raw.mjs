@@ -74,7 +74,7 @@ export function isHaRawLoadControl(deviceTopicKey, controlId, driveOnDevice) {
   if (/form_logic|reactor_scenes|wirenboard|hwmon|alarms|metrics|power_status|wb-adc|network/i.test(key)) {
     return false;
   }
-  if (/^(Curtain|Actuator)\s+\d+\s+(Open|Close)$/i.test(c)) return true;
+  if (/^(Curtain|Actuator)\s+\d+(\s+(Open|Close))?$/i.test(c)) return true;
   if (/^K\d+$/i.test(c) || /^Channel\s+\d+$/i.test(c)) return true;
   return false;
 }
@@ -123,9 +123,9 @@ export function haRawIsDriveControl(controlId) {
 }
 
 export function haRawCurtainPair(controlId) {
-  const m = /^(Curtain|Actuator)\s+(\d+)\s+(Open|Close)$/i.exec(String(controlId || "").trim());
+  const m = /^(Curtain|Actuator)\s+(\d+)(?:\s+(Open|Close))?$/i.exec(String(controlId || "").trim());
   if (!m) return null;
-  return { family: m[1], n: m[2], dir: m[3].toLowerCase() };
+  return { family: m[1], n: m[2], dir: m[3] ? m[3].toLowerCase() : "" };
 }
 
 export function haCoverTopics(deviceTopicKey, n) {
@@ -332,7 +332,7 @@ export function buildHaRawDiscovery(deviceTopicKey, controlId, title) {
         brightness_state_topic: topics.brightness,
         brightness_scale: 100,
         on_command_type: "brightness",
-        optimistic: false,
+        optimistic: true,
         has_entity_name: false,
         device: {
           identifiers: ["flos_" + dali.gateway],
