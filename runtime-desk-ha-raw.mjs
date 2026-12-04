@@ -223,7 +223,9 @@ export function haDaliWantedCommand(gateway, channelId, pct) {
 
 export function haDaliStatePayload(pct, mired) {
   const n = Math.max(0, Math.min(100, Number(pct) || 0));
-  if (n <= 0) return JSON.stringify({ state: "OFF", brightness: 0 });
+  if (n <= 0) {
+    return JSON.stringify({ state: "OFF", brightness: 0, color_mode: "brightness" });
+  }
   return JSON.stringify({
     state: "ON",
     brightness: Math.max(1, Math.round((n * 255) / 100)),

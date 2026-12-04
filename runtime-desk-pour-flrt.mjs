@@ -6,10 +6,12 @@ import path from "node:path";
 import { parseFlRtMap } from "./runtime-desk-pour-core.mjs";
 
 const DELAY_MS = 80;
+const HOLD_MS = 2500;
 const cache = new Map();
 const lastSent = new Map();
 const lastBri = new Map();
 const queued = new Map();
+const physHold = new Map();
 let publishFn = null;
 let started = false;
 
@@ -85,7 +87,17 @@ function writeVirt(cell, payload, pub) {
 }
 
 function writePhys(dev, name, payload, pub) {
+  noteFlRtPhysHold(dev, name, payload);
   enqueue(ctl(dev, name), payload, pub);
+}
+
+/** HA/стол только что записали шину — эхо старого wanted_level не должно включать virt обратно. */
+export function noteFlRtPhysHold(dev, name, pct, ms = HOLD_MS) {
+  const n = Number(pct);
+  physHold.set(ctl(dev, name), {
+    pct: Number.isFinite(n) ? n : 0,
+    until: Date.now() + Math.max(200, Number(ms) || HOLD_MS),
+  });
 }
 
 function cmdDimmer(cfg, fromBri, pub) {
@@ -115,6 +127,8 @@ function cmdDimmer(cfg, fromBri, pub) {
 
 function mirDimmer(cfg, pub) {
   const brNow = num(cache.get(ctl(cfg.pDev, cfg.pBri)), 0);
+  const hold = physHold.get(ctl(cfg.pDev, cfg.pBri));
+  if (hold && Date.now() < hold.until && brNow !== hold.pct) return;
   const physOn = brNow > 0;
   const virtOn = isOn(cache.get(ctl("form_logic_os", cfg.vSw)));
   if (virtOn !== physOn) writeVirt(cfg.vSw, physOn ? "1" : "0", pub);
@@ -131,6 +145,7 @@ export function resetDeskFlRtState() {
   cache.clear();
   lastSent.clear();
   lastBri.clear();
+  physHold.clear();
 }
 
 export function handleDeskFlRtMqtt(topic, payload, publish, opts = {}) {
