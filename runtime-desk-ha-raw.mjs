@@ -102,6 +102,8 @@ export function haRawUniqueId(deviceTopicKey, controlId) {
 export function haDaliHaTitle(name) {
   const t = String(name || "").trim();
   if (!t || /^свобод/i.test(t)) return "";
+  if (/^свет кнопкой/i.test(t)) return "";
+  if (/^(переключение|дим-удержание|температура dali|все выкл)$/i.test(t)) return "";
   return t;
 }
 

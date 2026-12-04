@@ -7,7 +7,6 @@ import path from "node:path";
 import mqtt from "mqtt";
 import { applyMarksToShelves, deskMarkingPath, readDeskMarking } from "./runtime-desk-marking.mjs";
 import { daliMqttFromChannel, parseDaliChannelId } from "./runtime-desk-dali.mjs";
-import { publishLoadLevel } from "./runtime-desk-pour-virt-mqtt.mjs";
 import { noteFlRtPhysHold } from "./runtime-desk-pour-flrt.mjs";
 import { daliGroupLevelCommands, daliGroupTempCommands, daliSendCommands, resolveDaliBusId } from "./runtime-desk-dali-rpc.mjs";
 import {
@@ -362,12 +361,7 @@ function queueHaDaliDrive(gateway, channelId, pct, opts = {}) {
     if (w) {
       pub(state.local, w.topic, w.payload, false);
       const mqttId = daliMqttFromChannel(gateway, channelId);
-      if (mqttId) {
-        noteFlRtPhysHold(mqttId, "wanted_level", n);
-        publishLoadLevel(`${mqttId}/wanted_level`, n, (topic, payload) => {
-          pub(state.local, topic, payload, false);
-        });
-      }
+      if (mqttId) noteFlRtPhysHold(mqttId, "wanted_level", n);
     }
   }
   if (opts.rpc !== true) return;
@@ -448,14 +442,7 @@ function applyHaDaliCommand(parsed, payload) {
 export function onDeskHaDaliCommand(topic, buf) {
   const parsed = parseHaDaliCommand(topic);
   if (!parsed) return false;
-  const raw = buf ? buf.toString("utf8") : "";
-  const cmd = haDaliCommandFromPayload(raw);
-  const hold = state.daliHold.get(daliBriKey(parsed.gateway, parsed.channelId));
-  if (hold && Date.now() < Number(hold.until) && cmd.restore && Number(hold.pct) === 0) {
-    publishHaDaliState(parsed.gateway, parsed.channelId, 0);
-    return true;
-  }
-  runHaDaliJsonCommand(parsed.gateway, parsed.channelId, cmd);
+  runHaDaliJsonCommand(parsed.gateway, parsed.channelId, haDaliCommandFromPayload(buf ? buf.toString("utf8") : ""));
   return true;
 }
 
@@ -524,21 +511,31 @@ function publishClient(client, topic, payload, retain) {
   }
 }
 
-function pub(client, topic, payload, retain) {
+function pubHa(topic, payload, retain) {
+  const here = hostIsThisController(readDeskHaConfig().host);
+  for (const v of haMqttTopicVariants(topic)) {
+    if (here) mirrorPublish(v, payload, retain);
+    publishClient(state.remote, v, payload, retain);
+    if (state.sidekick && state.sidekick !== state.remote) publishClient(state.sidekick, v, payload, retain);
+  }
+}
+
+function pubBus(topic, payload, retain) {
   const t = String(topic || "");
-  if (haFanoutTopic(t)) {
-    const clients = [...new Set([state.remote, state.sidekick, state.local, client].filter(Boolean))];
-    for (const v of haMqttTopicVariants(t)) {
-      if (hostIsThisController(readDeskHaConfig().host)) mirrorPublish(v, payload, retain);
-      for (const c of clients) publishClient(c, v, payload, retain);
-    }
+  mirrorPublish(t, payload, retain);
+  if (state.local && state.local !== state.remote) publishClient(state.local, t, payload, retain);
+}
+
+function pub(client, topic, payload, retain) {
+  if (haFanoutTopic(topic)) {
+    pubHa(topic, payload, retain);
     return;
   }
-  if (hostIsThisController(readDeskHaConfig().host)) {
-    mirrorPublish(topic, payload, retain);
+  if (state.local || mirrorReady()) {
+    pubBus(topic, payload, retain);
     return;
   }
-  publishClient(client, t, payload, retain);
+  publishClient(client, topic, payload, retain);
 }
 
 function legacyHaUniqueIds(deviceTopicKey, controlId) {

@@ -14,6 +14,7 @@ import {
   readPouredDeskSnapshot,
 } from "./runtime-desk-rules-marks.mjs";
 import { formatDeskShelfLabel, parseDeskDeviceKey } from "./runtime-desk-shelves.mjs";
+import { haDaliHaTitle } from "./runtime-desk-ha-raw.mjs";
 
 const MAX_NAME = 160;
 
@@ -564,7 +565,7 @@ export function applyMarksToShelves(shelves, doc = readDeskMarking(), poured = r
       const row = extra[parsed.canonical].channels[cid] || {};
       extra[parsed.canonical].channels[cid] = {
         ...row,
-        name: row.name || String(sol.title || sol.room || "").trim(),
+        name: String(row.name || "").trim(),
       };
     }
   }
@@ -603,7 +604,7 @@ function paintMarkedShelf(s, marks, poured) {
   const channels = (Array.isArray(s.channels) ? s.channels : []).map((ch) => {
     const typed = typeof local?.[ch.controlId]?.name === "string" ? local[ch.controlId].name : "";
     const pouredName = typeof fromRules[ch.controlId] === "string" ? fromRules[ch.controlId] : "";
-    const name = typed || pouredName;
+    const name = haDaliHaTitle(typed) || haDaliHaTitle(pouredName);
     const deskCards = Array.isArray(local?.[ch.controlId]?.cards) ? local[ch.controlId].cards : [];
     const members = Array.isArray(local?.[ch.controlId]?.members) ? local[ch.controlId].members : [];
     return {
@@ -623,7 +624,7 @@ function paintMarkedShelf(s, marks, poured) {
     const row = local[cid] || {};
     channels.push({
       controlId: cid,
-      name: typeof row.name === "string" ? row.name : "",
+      name: haDaliHaTitle(typeof row.name === "string" ? row.name : ""),
       source: row.name ? "desk" : "",
       cards: Array.isArray(row.cards) ? row.cards : [],
       members: Array.isArray(row.members) ? row.members : [],
