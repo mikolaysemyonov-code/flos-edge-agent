@@ -118,6 +118,9 @@ export function haDaliHaTitle(name) {
   if (!t || /^свобод/i.test(t)) return "";
   if (/^свет кнопкой/i.test(t)) return "";
   if (/^(переключение|дим-удержание|температура dali|все выкл)$/i.test(t)) return "";
+  if (/^DALI\s*№?\s*\d+/i.test(t)) return "";
+  if (/шина\s*\d+\s*·\s*группа/i.test(t)) return "";
+  if (/bus_\d+_g\d+/i.test(t)) return "";
   return t;
 }
 
@@ -269,6 +272,7 @@ export function haNamedDaliFromShelves(shelves) {
       if (!key || /^свобод/i.test(raw)) continue;
       if (!haDaliGroupTarget(key, ch.controlId)) continue;
       const title = haDaliHaTitle(raw);
+      if (!title) continue;
       const row = buildHaRawDiscovery(key, ch.controlId, title);
       if (!row?.gateway || seen.has(row.uniqueId)) continue;
       seen.add(row.uniqueId);
@@ -345,8 +349,7 @@ export function buildHaRawDiscovery(deviceTopicKey, controlId, title) {
         brightness_command_topic: topics.command,
         brightness_state_topic: topics.brightness,
         brightness_scale: 100,
-        on_command_type: "brightness",
-        optimistic: true,
+        optimistic: false,
         has_entity_name: false,
         device: {
           identifiers: ["flos_" + dali.gateway],

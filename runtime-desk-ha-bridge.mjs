@@ -82,7 +82,6 @@ function mirrorEntries() {
 function mirrorReady() {
   try {
     if (typeof mirror?.connected === "function" && mirror.connected() !== true) return false;
-    if (typeof mirror?.topicCount === "function" && Number(mirror.topicCount()) < 1) return false;
   } catch {
     return false;
   }
@@ -480,7 +479,10 @@ export function onDeskHaDaliCommand(topic, buf, packet) {
   const parsed = parseHaDaliCommand(topic);
   if (!parsed) return false;
   if (packet && packet.retain === true) return true;
-  runHaDaliJsonCommand(parsed.gateway, parsed.channelId, haDaliCommandFromPayload(buf ? buf.toString("utf8") : ""));
+  const raw = buf ? buf.toString("utf8") : "";
+  const cmd = haDaliCommandFromPayload(raw);
+  console.log("[desk-ha] dali set", parsed.gateway, parsed.channelId, raw.slice(0, 80));
+  runHaDaliJsonCommand(parsed.gateway, parsed.channelId, cmd, { writeMqtt: true, rpc: false });
   return true;
 }
 
@@ -591,7 +593,7 @@ function pubHa(topic, payload, retain) {
 function pubBus(topic, payload, retain) {
   const t = String(topic || "");
   mirrorPublish(t, payload, retain);
-  if (state.local && state.local !== state.remote) publishClient(state.local, t, payload, retain);
+  if (state.local) publishClient(state.local, t, payload, retain);
 }
 
 /** Плитки HA (wb_mr6cu / wb_dali) живут на брокере mini-PC — state и /on туда и обратно. */
@@ -764,7 +766,7 @@ function allLoadRows() {
   const byId = new Map();
   const add = (deviceTopicKey, controlId, title) => {
     if (climateCoils.has(String(deviceTopicKey || "") + "\0" + String(controlId || ""))) return;
-    if (haDaliGroupTarget(deviceTopicKey, controlId) && /^свобод/i.test(String(title || ""))) return;
+    if (haDaliGroupTarget(deviceTopicKey, controlId) && !haDaliHaTitle(title)) return;
     if (haRawIsSlavedRelay(controlId, driveKeys.has(deviceTopicKey), deviceTopicKey)) return;
     const row = buildHaRawDiscovery(deviceTopicKey, controlId, title);
     if (!row) return;
