@@ -209,13 +209,11 @@ export function haDaliWantedCommand(gateway, channelId, pct) {
 
 export function haDaliStatePayload(pct, mired) {
   const n = Math.max(0, Math.min(100, Number(pct) || 0));
-  if (n <= 0) return JSON.stringify({ state: "OFF" });
-  const tc = clampMired(mired) || 370;
+  if (n <= 0) return JSON.stringify({ state: "OFF", brightness: 0 });
   return JSON.stringify({
     state: "ON",
     brightness: Math.max(1, Math.round((n * 255) / 100)),
-    color_temp: tc,
-    color_mode: "color_temp",
+    color_mode: "brightness",
   });
 }
 
@@ -306,9 +304,7 @@ export function buildHaRawDiscovery(deviceTopicKey, controlId, title) {
         state_topic: topics.state,
         brightness: true,
         color_mode: true,
-        supported_color_modes: ["color_temp"],
-        min_mireds: 153,
-        max_mireds: 370,
+        supported_color_modes: ["brightness"],
         optimistic: false,
         has_entity_name: true,
         device: {
