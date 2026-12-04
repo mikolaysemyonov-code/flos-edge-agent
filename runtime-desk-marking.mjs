@@ -574,15 +574,19 @@ export function applyMarksToShelves(shelves, doc = readDeskMarking(), poured = r
   );
   const have = new Set(painted.map((s) => s.deviceTopicKey));
   for (const key of Object.keys(extra || {})) {
-    const parsed = parseDeskDeviceKey(key);
-    if (parsed?.type !== "dali") continue;
-    if (have.has(parsed.canonical)) continue;
-    have.add(parsed.canonical);
+    const shelfKey = String(key || "").trim();
+    const chs = extra[key]?.channels;
+    if (!shelfKey || have.has(shelfKey) || !chs || typeof chs !== "object" || !Object.keys(chs).length) continue;
+    const parsed = parseDeskDeviceKey(shelfKey);
+    const canon = (parsed?.canonical || shelfKey).trim();
+    if (canon && have.has(canon)) continue;
+    have.add(shelfKey);
+    if (canon) have.add(canon);
     painted.push(
       paintMarkedShelf(
         {
-          deviceTopicKey: parsed.canonical,
-          label: formatDeskShelfLabel(parsed.canonical) || parsed.canonical,
+          deviceTopicKey: shelfKey,
+          label: formatDeskShelfLabel(shelfKey) || shelfKey,
           hint: null,
           channelCount: 0,
           channels: [],
@@ -620,14 +624,17 @@ function paintMarkedShelf(s, marks, poured) {
   const have = new Set(channels.map((c) => c.controlId));
   for (const cid of Object.keys(local || {})) {
     if (have.has(cid)) continue;
-    if (!/^bus_\d+_(?:g\d+|\d+|broadcast)$/i.test(cid)) continue;
     const row = local[cid] || {};
+    const named = typeof row.name === "string" ? row.name : "";
+    const deskCards = Array.isArray(row.cards) ? row.cards : [];
+    const members = Array.isArray(row.members) ? row.members : [];
+    if (!named && !deskCards.length && !members.length && !/^bus_\d+_(?:g\d+|\d+|broadcast)$/i.test(cid)) continue;
     channels.push({
       controlId: cid,
-      name: haDaliHaTitle(typeof row.name === "string" ? row.name : ""),
-      source: row.name ? "desk" : "",
-      cards: Array.isArray(row.cards) ? row.cards : [],
-      members: Array.isArray(row.members) ? row.members : [],
+      name: haDaliHaTitle(named),
+      source: named ? "desk" : "",
+      cards: deskCards,
+      members,
       silent: true,
     });
   }

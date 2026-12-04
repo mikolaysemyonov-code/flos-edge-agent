@@ -443,22 +443,11 @@ export function rememberDeskShelves(prev, next) {
 }
 
 /**
- * Готовый снимок заменяет стол, включая пустой.
- * Неготовый полный опрос состав не трогает.
- * Частичный опрос (клавиша / один модуль) обновляет значения и дописывает новые входы.
+ * Скан только дополняет стол. Тонкий MQTT-снимок больше не выкидывает модули.
  */
 export function applyDeskScanShelves(prev, next, opts = {}) {
   if (opts?.partial === true) return unionDeskShelves(patchDeskShelfValues(prev, next), next);
-  // Незавершённый снимок не затирает уже виденные модули и дописывает новые.
-  if (opts?.ready === false) return unionDeskShelves(prev, next);
-  const prevArr = Array.isArray(prev) ? prev : [];
-  const nextArr = Array.isArray(next) ? next : [];
-  if (!nextArr.length) return prevArr;
-  const daliPrev = prevArr.filter((s) => /dali/i.test(String(s?.deviceTopicKey || ""))).length;
-  const daliNext = nextArr.filter((s) => /dali/i.test(String(s?.deviceTopicKey || ""))).length;
-  if (daliPrev && !daliNext) return unionDeskShelves(prev, next);
-  if (prevArr.length >= 20 && nextArr.length < prevArr.length * 0.5) return unionDeskShelves(prev, next);
-  return nextArr;
+  return unionDeskShelves(prev, next);
 }
 
 /** Живой опрос входов обновляет значения. Новых модулей из старого снимка не добавляет. */
