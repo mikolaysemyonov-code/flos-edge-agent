@@ -14,6 +14,8 @@ const queued = new Map();
 const physHold = new Map();
 let publishFn = null;
 let started = false;
+let diskMap = null;
+let diskMapAt = 0;
 
 function deployDir() {
   return (
@@ -26,11 +28,24 @@ function deployDir() {
 function loadMap(opts = {}) {
   if (opts.map) return opts.map;
   if (opts.core) return parseFlRtMap(opts.core);
+  const now = Date.now();
+  if (diskMap && now - diskMapAt < 8000) return diskMap;
   try {
-    return parseFlRtMap(fs.readFileSync(path.join(deployDir(), "00_core.js"), "utf8"));
+    diskMap = parseFlRtMap(fs.readFileSync(path.join(deployDir(), "00_core.js"), "utf8"));
   } catch {
-    return { dimmers: [], relays: [] };
+    diskMap = { dimmers: [], relays: [] };
   }
+  diskMapAt = now;
+  return diskMap;
+}
+
+function physDevs(map) {
+  if (map && map._phys) return map._phys;
+  const s = new Set();
+  for (const c of map?.dimmers || []) if (c?.pDev) s.add(c.pDev);
+  for (const c of map?.relays || []) if (c?.pDev) s.add(c.pDev);
+  if (map) map._phys = s;
+  return s;
 }
 
 function ctl(dev, name) {
@@ -147,6 +162,8 @@ export function resetDeskFlRtState() {
   lastSent.clear();
   lastBri.clear();
   physHold.clear();
+  diskMap = null;
+  diskMapAt = 0;
 }
 
 export function handleDeskFlRtMqtt(topic, payload, publish, opts = {}) {
@@ -159,6 +176,7 @@ export function handleDeskFlRtMqtt(topic, payload, publish, opts = {}) {
   cache.set(key, body);
   if (echo(key, body)) return [];
   const map = loadMap(opts);
+  if (parsed.dev !== "form_logic_os" && !physDevs(map).has(parsed.dev)) return [];
   const hit = [];
   for (const cfg of map.dimmers || []) {
     if (parsed.dev === "form_logic_os" && (parsed.name === cfg.vSw || parsed.name === cfg.vBri)) {

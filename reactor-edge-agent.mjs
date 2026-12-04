@@ -50,7 +50,7 @@ import {
 } from "./wb-rules-journal-incidents.mjs";
 
 /** Одна строка в heartbeat и snapshot — иначе UI врёт версией. */
-const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-414";
+const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-415";
 
 /** Prefer `FLOS_*` (FL OS); fall back to legacy `REACTOR_*` for existing deployments. */
 function env(primary, legacy) {
@@ -140,7 +140,11 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+let dockerCliOk = true;
+let cloudPaywallUntil = 0;
+
 function collectDockerContainers() {
+  if (dockerCliOk === false) return undefined;
   try {
     const out = execSync('docker ps --format "{{.Names}}\\t{{.Status}}"', {
       encoding: "utf8",
@@ -158,8 +162,10 @@ function collectDockerContainers() {
       if (tab === -1) rows.push({ name: line.trim(), status: "" });
       else rows.push({ name: line.slice(0, tab).trim(), status: line.slice(tab + 1).trim() });
     }
+    dockerCliOk = true;
     return rows.length ? rows : undefined;
   } catch {
+    dockerCliOk = false;
     return undefined;
   }
 }
@@ -363,6 +369,12 @@ async function postJson(path, payload, traceId = undefined) {
       signal: controller.signal,
     });
     const body = await response.json().catch(() => null);
+    if (response.status === 402) {
+      if (Date.now() >= cloudPaywallUntil) {
+        console.warn("[flos-edge-agent] cloud 402 — local desk only, cloud poll paused 30min");
+      }
+      cloudPaywallUntil = Date.now() + 30 * 60 * 1000;
+    }
     return { ok: response.ok, status: response.status, body, transient: false, traceId: effectiveTraceId };
   } catch (error) {
     console.warn(`[flos-edge-agent] Network transient error, retrying... traceId=${effectiveTraceId}`);
@@ -1667,29 +1679,28 @@ function ingestMqttMirrorMessage(topic, buf, packet) {
     }
     return;
   }
-  if (!quiet) {
+  const ctlParts = normalized.split("/").filter(Boolean);
+  const isCtl = ctlParts[0] === "devices" && ctlParts[2] === "controls" && ctlParts.length >= 4;
+  if (isCtl) {
+    const payload = buf && buf.length ? String(buf) : "";
     try {
-      onDeskHaBusTraffic(normalized, buf);
+      handleDeskFlRtMqtt(normalized, payload);
+      handleDeskDaliHoldMqtt(normalized, payload);
+      handleDeskLedHoldMqtt(normalized, payload);
+      noteDeskHits("curtain", handleDeskCurtainMqtt(normalized, payload));
+      noteDeskHits("occupancy", handleDeskOccupancyMqtt(normalized, payload));
     } catch {
       /* ignore */
     }
-    try {
-      const ctlParts = normalized.split("/").filter(Boolean);
-      const isCtl = ctlParts[0] === "devices" && ctlParts[2] === "controls" && ctlParts.length >= 4;
-      if (isCtl) {
-        const payload = buf && buf.length ? String(buf) : "";
-        noteDeskHits("curtain", handleDeskCurtainMqtt(normalized, payload));
-        handleDeskDaliHoldMqtt(normalized, payload);
-        handleDeskLedHoldMqtt(normalized, payload);
-        handleDeskFlRtMqtt(normalized, payload);
+    if (!quiet) {
+      try {
         noteDeskHits("climate", handleDeskClimateMqtt(normalized, payload));
-        noteDeskHits("occupancy", handleDeskOccupancyMqtt(normalized, payload));
         noteDeskHits("scene", handleDeskSceneMqtt(normalized, payload));
         noteDeskHits("audio", handleDeskAudioMqtt(normalized, payload));
         noteDeskHits("master", handleDeskMasterMqtt(normalized, payload));
+      } catch {
+        /* ignore */
       }
-    } catch {
-      /* ignore */
     }
   }
   const parts = normalized.split("/").filter(Boolean);
@@ -1764,6 +1775,7 @@ function ingestMqttMirrorMessage(topic, buf, packet) {
  * Push dirty (or bootstrap) mirror entries to SaaS — merge + optional path tombstones (ghost prune).
  */
 async function flushMqttMirrorDelta(forceBootstrap = false) {
+  if (Date.now() < cloudPaywallUntil) return;
   if (!agentId || !agentAccessToken) return;
   const warm =
     mqttMirrorState.connected &&
@@ -3496,14 +3508,16 @@ async function runAgentLoop() {
       }
       const bootBurst = now - agentProcessStartedAtMs < 120_000;
       const hbMs = bootBurst ? Math.min(10_000, heartbeatIntervalSec * 1000) : heartbeatIntervalSec * 1000;
-      if (now - lastHeartbeatAt >= hbMs) {
+      const cloudOk = now >= cloudPaywallUntil;
+      if (cloudOk && now - lastHeartbeatAt >= hbMs) {
         await heartbeat();
         lastHeartbeatAt = now;
       }
       if (
-        now - lastMqttMirrorFlushAt >= MQTT_MIRROR_FLUSH_MS ||
-        mqttMirrorState.dirtyPaths.size >= MQTT_MIRROR_DELTA_BATCH ||
-        (!mqttMirrorState.bootstrapPushed && mqttMirrorState.entriesByPath.size >= 8)
+        cloudOk &&
+        (now - lastMqttMirrorFlushAt >= MQTT_MIRROR_FLUSH_MS ||
+          mqttMirrorState.dirtyPaths.size >= MQTT_MIRROR_DELTA_BATCH ||
+          (!mqttMirrorState.bootstrapPushed && mqttMirrorState.entriesByPath.size >= 8))
       ) {
         await flushMqttMirrorDelta();
       }
@@ -3515,7 +3529,7 @@ async function runAgentLoop() {
         await scanWbRulesJournalIncidents("periodic");
         lastJournalScanAt = now;
       }
-      await pollCommands();
+      if (cloudOk) await pollCommands();
     } catch (err) {
       console.warn("[flos-edge-agent] loop tick failed:", err?.message ?? err);
     }
