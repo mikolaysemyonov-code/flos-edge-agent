@@ -4484,7 +4484,8 @@
     }
     function paintModuleFace(el, s, opts) {
       const drill = opts && opts.drill;
-      const n = faceChannels(s).length;
+      const face = faceChannels(s);
+      const n = face.length;
       const named = namedCount(s);
       const free = Math.max(0, n - named);
       const lit = litCount(s);
@@ -4524,13 +4525,12 @@
         vs.textContent = lineNames.length
           ? lineNames.slice(0, 3).join(" · ")
           : (/dali/i.test(String(s.deviceTopicKey || ""))
-            ? (n ? (n + (/g/i.test(String((face[0] && face[0].controlId) || "")) ? " групп" : " адресов на шине")) : "Группы из разметки. Адреса — шина 1, 2 или 3.")
+            ? (n ? (n + (parseDaliCh(face[0] && face[0].controlId)?.kind === "group" ? " групп" : " адресов на шине")) : "Группы из разметки. Адреса — шина 1, 2 или 3.")
             : (activeNav === "curtains" ? "Назовите комнату и штору" : "Назовите комнату и линию"));
       }
       const bars = document.createElement("div");
       bars.className = "ch-bars";
       bars.setAttribute("aria-hidden", "true");
-      const face = faceChannels(s);
       if (face.length > 24) {
         const onN = face.filter(channelIsOn).length;
         const fill = document.createElement("span");
@@ -7862,7 +7862,12 @@
       fillModuleVitrine(body, famRows, empty);
       if (modFamily === "dali" && !famRows.length && !window.__daliRescan) {
         window.__daliRescan = true;
-        void scanNow();
+        fetch("/runtime/mqtt-scan")
+          .then((r) => r.json())
+          .then((j) => {
+            if (j && j.ok && Array.isArray(j.shelves) && j.shelves.length) showShelves(j);
+          })
+          .catch(() => {});
       }
       if (modFamily === "curtains") paintCurtainTabs(body);
     }
@@ -7988,8 +7993,14 @@
           if (log) log.textContent = j.detail || j.error || "Скан не пошёл";
           return;
         }
-        if (Array.isArray(j.shelves)) showShelves(j);
-        else await scanNow();
+        if (Array.isArray(j.shelves)) {
+          try {
+            showShelves(j);
+          } catch (err) {
+            if (log) log.textContent = String(err && err.message ? err.message : err);
+            return;
+          }
+        } else await scanNow();
         const n = Number(j.addrCount);
         const found = Number.isFinite(n) ? n : countDaliBusAddrs(Number(bus), j.gateway || gw);
         const groups = Array.isArray(j.groups) ? j.groups.length : 0;

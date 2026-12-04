@@ -287,6 +287,21 @@ export async function handleRuntimeMqttScan(req, res) {
       return;
     }
     last.shelves = withPouredHints(applyMarksToShelves(last.shelves));
+    if (Array.isArray(last.shelves) && last.shelves.some((s) => /dali/i.test(String(s?.deviceTopicKey || "")))) {
+      writeLastDeskShelves(
+        last.shelves.map(({ name: _n, room: _r, channels, ...row }) => ({
+          ...row,
+          channels: Array.isArray(channels)
+            ? channels.map((c) =>
+                c && Object.prototype.hasOwnProperty.call(c, "lastValue")
+                  ? { controlId: c.controlId, lastValue: c.lastValue }
+                  : { controlId: c.controlId },
+              )
+            : [],
+        })),
+        last.brokerLabel,
+      );
+    }
     jsonEnd(res, 200, last);
     return;
   }

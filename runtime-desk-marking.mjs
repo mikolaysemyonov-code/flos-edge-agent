@@ -550,12 +550,29 @@ export function applyMarksToShelves(shelves, doc = readDeskMarking(), poured = r
   } catch {
     /* no marking file yet */
   }
-  const marks = (doc && doc.shelves) || readDeskDocument().shelves;
+  const full = readDeskDocument();
+  const marks = (doc && doc.shelves) || full.shelves;
+  const extra = { ...(marks || {}) };
+  for (const sol of Array.isArray(full.solutions) ? full.solutions : []) {
+    for (const t of sol.targets || []) {
+      const parsed = parseDeskDeviceKey(t.deviceTopicKey);
+      if (parsed?.type !== "dali") continue;
+      const cid = String(t.controlId || "").trim();
+      if (!/^bus_\d+_g\d+$/i.test(cid)) continue;
+      extra[parsed.canonical] = extra[parsed.canonical] || { channels: {} };
+      extra[parsed.canonical].channels = extra[parsed.canonical].channels || {};
+      const row = extra[parsed.canonical].channels[cid] || {};
+      extra[parsed.canonical].channels[cid] = {
+        ...row,
+        name: row.name || String(sol.title || sol.room || "").trim(),
+      };
+    }
+  }
   const painted = (Array.isArray(shelves) ? shelves : []).map((s) =>
-    paintMarkedShelf(s, marks, poured),
+    paintMarkedShelf(s, extra, poured),
   );
   const have = new Set(painted.map((s) => s.deviceTopicKey));
-  for (const key of Object.keys(marks || {})) {
+  for (const key of Object.keys(extra || {})) {
     const parsed = parseDeskDeviceKey(key);
     if (parsed?.type !== "dali") continue;
     if (have.has(parsed.canonical)) continue;
@@ -569,7 +586,7 @@ export function applyMarksToShelves(shelves, doc = readDeskMarking(), poured = r
           channelCount: 0,
           channels: [],
         },
-        marks,
+        extra,
         poured,
       ),
     );
