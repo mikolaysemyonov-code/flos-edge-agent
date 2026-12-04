@@ -199,6 +199,12 @@ export function haDaliCommandFromPayload(raw) {
   return { pct: pctFromNumber(Number(s)), mired: null };
 }
 
+/** Эхо шины/RPC не должно перебивать свежую команду HA. */
+export function haDaliEchoIgnored(hold, echoPct, now = Date.now()) {
+  if (!hold || now >= Number(hold.until)) return false;
+  return Number(echoPct) !== Number(hold.pct);
+}
+
 /** Команда на шину как со стола: wanted_level 0…100, не только DALI-RPC. */
 export function haDaliWantedCommand(gateway, channelId, pct) {
   const mqttId = daliMqttFromChannel(gateway, channelId);

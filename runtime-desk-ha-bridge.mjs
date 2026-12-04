@@ -13,6 +13,7 @@ import {
   ghostHaDiscoveryTopics,
   haDaliGroupTarget,
   haDaliCommandFromPayload,
+  haDaliEchoIgnored,
   haDaliWantedCommand,
   haDaliHaTitle,
   haDaliUniqueId,
@@ -175,6 +176,7 @@ const state = {
   lastBri: new Map(),
   lastDaliBri: new Map(),
   daliGen: new Map(),
+  daliHold: new Map(),
   lastChannelOn: new Map(),
   keepIds: new Set(),
   keepTopics: new Set(),
@@ -347,17 +349,21 @@ function daliGenLive(gateway, channelId, gen) {
 }
 
 function queueHaDaliDrive(gateway, channelId, pct, opts = {}) {
-  const gen = bumpDaliGen(gateway, channelId);
-  rememberHaDaliPct(gateway, channelId, pct);
+  const n = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+  const key = daliBriKey(gateway, channelId);
+  bumpDaliGen(gateway, channelId);
+  state.daliHold.set(key, { pct: n, until: Date.now() + 2500 });
+  rememberHaDaliPct(gateway, channelId, n);
   if (opts.writeMqtt !== false) {
-    const w = haDaliWantedCommand(gateway, channelId, pct);
+    const w = haDaliWantedCommand(gateway, channelId, n);
     if (w) pub(state.local, w.topic, w.payload, false);
   }
-  if (opts.rpc === false) return;
-  void driveHaDaliGroup(gateway, channelId, pct).then((r) => {
+  if (opts.rpc !== true) return;
+  const gen = state.daliGen.get(key);
+  void driveHaDaliGroup(gateway, channelId, n).then((r) => {
     if (!daliGenLive(gateway, channelId, gen)) return;
     if (r && r.ok === false) state.lastError = String(r.error || "dali_dapc");
-    else publishHaDaliState(gateway, channelId, pct);
+    else publishHaDaliState(gateway, channelId, n);
   }).catch((e) => {
     state.lastError = String(e?.message || e || "dali_dapc");
   });
@@ -413,10 +419,16 @@ function applyHaDaliCommand(parsed, payload) {
     if (Number.isFinite(mired) && mired > 0) queueHaDaliTemp(t.gateway, t.channelId, mired);
     return true;
   }
-  runHaDaliJsonCommand(t.gateway, t.channelId, haDaliCommandFromPayload(payload), {
-    writeMqtt: false,
-    rpc: false,
-  });
+  const cmd = haDaliCommandFromPayload(payload);
+  let pct = cmd.pct;
+  if (pct == null && cmd.restore) {
+    const last = Number(state.lastDaliBri.get(daliBriKey(t.gateway, t.channelId)));
+    pct = last > 0 ? last : 40;
+  }
+  if (pct != null && haDaliEchoIgnored(state.daliHold.get(daliBriKey(t.gateway, t.channelId)), pct)) {
+    return true;
+  }
+  runHaDaliJsonCommand(t.gateway, t.channelId, cmd, { writeMqtt: false, rpc: false });
   return true;
 }
 
@@ -829,7 +841,12 @@ export function onDeskHaBusTraffic(topic, buf) {
     const dali = haDaliGroupTarget(parsed.deviceTopicKey, parsed.controlId);
     if (dali?.controlId === "wanted_level") {
       const n = Number(text);
-      if (Number.isFinite(n)) rememberHaDaliPct(dali.gateway, dali.channelId, n);
+      if (
+        Number.isFinite(n) &&
+        !haDaliEchoIgnored(state.daliHold.get(daliBriKey(dali.gateway, dali.channelId)), n)
+      ) {
+        rememberHaDaliPct(dali.gateway, dali.channelId, n);
+      }
     }
     if (/brightness/i.test(parsed.controlId)) {
       const n = Number(text);
