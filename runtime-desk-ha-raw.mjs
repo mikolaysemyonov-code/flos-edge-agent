@@ -185,9 +185,10 @@ export function haDaliCommandFromPayload(raw) {
         out.pct = 0;
         return out;
       }
+      const hasBri = Object.prototype.hasOwnProperty.call(j, "brightness");
       const b = Number(j.brightness);
-      if (Number.isFinite(b) && b > 0) out.pct = pctFromNumber(b);
-      else if (st === "ON" && out.mired == null) out.restore = true;
+      if (hasBri && Number.isFinite(b)) out.pct = b <= 0 ? 0 : pctFromNumber(b);
+      else if (st === "ON") out.restore = true;
     } catch {
       return out;
     }
@@ -196,6 +197,14 @@ export function haDaliCommandFromPayload(raw) {
   if (/^(off|false)$/i.test(s)) return { pct: 0, mired: null };
   if (/^(on|true)$/i.test(s)) return { pct: null, mired: null, restore: true };
   return { pct: pctFromNumber(Number(s)), mired: null };
+}
+
+/** Команда на шину как со стола: wanted_level 0…100, не только DALI-RPC. */
+export function haDaliWantedCommand(gateway, channelId, pct) {
+  const mqttId = daliMqttFromChannel(gateway, channelId);
+  if (!mqttId) return null;
+  const n = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+  return { topic: `/devices/${mqttId}/controls/wanted_level/on`, payload: String(n) };
 }
 
 export function haDaliStatePayload(pct, mired) {

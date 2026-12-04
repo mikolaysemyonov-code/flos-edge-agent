@@ -13,6 +13,7 @@ import {
   ghostHaDiscoveryTopics,
   haDaliGroupTarget,
   haDaliCommandFromPayload,
+  haDaliWantedCommand,
   haDaliHaTitle,
   haDaliUniqueId,
   haDaliStatePayload,
@@ -327,10 +328,19 @@ function daliBriKey(gateway, channelId) {
   return String(gateway || "") + "\0" + String(channelId || "");
 }
 
-function queueHaDaliDrive(gateway, channelId, pct) {
+function rememberHaDaliPct(gateway, channelId, pct) {
   const n = Number(pct);
   if (Number.isFinite(n) && n > 0) state.lastDaliBri.set(daliBriKey(gateway, channelId), n);
   publishHaDaliState(gateway, channelId, pct);
+}
+
+function queueHaDaliDrive(gateway, channelId, pct, opts = {}) {
+  rememberHaDaliPct(gateway, channelId, pct);
+  if (opts.writeMqtt !== false) {
+    const w = haDaliWantedCommand(gateway, channelId, pct);
+    if (w) pub(state.local, w.topic, w.payload, false);
+  }
+  if (opts.rpc === false) return;
   void driveHaDaliGroup(gateway, channelId, pct).then((r) => {
     if (r && r.ok === false) state.lastError = String(r.error || "dali_dapc");
     else publishHaDaliState(gateway, channelId, pct);
@@ -376,11 +386,12 @@ function applyHaDaliCommand(parsed, payload) {
   }
   const cmd = haDaliCommandFromPayload(payload);
   if (cmd.mired != null) queueHaDaliTemp(t.gateway, t.channelId, cmd.mired);
-  if (cmd.pct != null) queueHaDaliDrive(t.gateway, t.channelId, cmd.pct);
-  else if (cmd.restore) {
+  let pct = cmd.pct;
+  if (pct == null && cmd.restore) {
     const last = Number(state.lastDaliBri.get(daliBriKey(t.gateway, t.channelId)));
-    queueHaDaliDrive(t.gateway, t.channelId, last > 0 ? last : 40);
+    pct = last > 0 ? last : 40;
   }
+  if (pct != null) queueHaDaliDrive(t.gateway, t.channelId, pct, { writeMqtt: false, rpc: false });
   return true;
 }
 
