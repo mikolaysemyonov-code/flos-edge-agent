@@ -57,7 +57,6 @@ import {
   firstDaliGatewayFromShelves,
   parseDaliChannelId,
   pickDaliScanBusId,
-  seedDaliGatewayShelves,
 } from "./runtime-desk-dali.mjs";
 import {
   applyDaliGroupMembers,
@@ -317,15 +316,7 @@ export async function handleRuntimeMqttScan(req, res) {
     const out = await mqttScanHandler(body);
     if (out?.ok && Array.isArray(out.snapshot?.entries)) {
       const partial = body?.inputsOnly === true || Boolean(String(body?.deviceTopicKey || "").trim());
-      let grouped = groupDeskShelves(out.snapshot.entries);
-      if (!grouped.some((s) => /dali/i.test(String(s?.deviceTopicKey || "")))) {
-        try {
-          const listed = await listDaliGateways();
-          grouped = seedDaliGatewayShelves(grouped, listed.gateways);
-        } catch {
-          /* шлюз из разметки подставит applyMarksToShelves */
-        }
-      }
+      const grouped = groupDeskShelves(out.snapshot.entries);
       const prevRead = readLastDeskShelves();
       const prev = prevRead.ok ? prevRead : { shelves: [] };
       const modulesBefore = Array.isArray(prev.shelves) ? prev.shelves.length : 0;
@@ -997,6 +988,7 @@ export async function handleRuntimeDeskActuate(req, res) {
   let out = await actuateDeskChannel(body);
   const parsed = parseDaliChannelId(body.controlId);
   const desiredAct = String(body.desired || out.desired || "").toLowerCase();
+  let actPct = null;
   if (parsed?.kind === "group" && desiredAct === "temp") {
     const mired = Number(body.temp ?? out.value);
     const busId = await resolveDaliBusId(body.deviceTopicKey, parsed.bus);
@@ -1012,25 +1004,28 @@ export async function handleRuntimeDeskActuate(req, res) {
   } else if (parsed && (parsed.kind === "group" || parsed.kind === "addr")) {
     const desired = desiredAct;
     const pct = desired === "off" ? 0 : desired === "level" ? Number(body.level ?? out.value) : 100;
-    const members =
-      parsed.kind === "group"
-        ? (readDeskMarking()?.shelves?.[body.deviceTopicKey]?.channels?.[parsed.channelId]?.members || [])
-        : [parsed.channelId];
-    const proof = await proveDaliActuate({
-      gateway: body.deviceTopicKey,
-      controlId: parsed.channelId,
-      members,
-      pct,
-    });
-    out = {
-      ...out,
-      ...proof,
-      line: daliActuateProofLine(proof),
-      ok: Boolean(out.ok || proof.ok),
-    };
+    actPct = pct;
     if (out.ok && parsed.kind === "group") {
       const n = Number.isFinite(pct) ? pct : 100;
       syncHaDaliState(body.deviceTopicKey, parsed.channelId, n);
+    }
+    if (body.prove === true) {
+      const members =
+        parsed.kind === "group"
+          ? (readDeskMarking()?.shelves?.[body.deviceTopicKey]?.channels?.[parsed.channelId]?.members || [])
+          : [parsed.channelId];
+      const proof = await proveDaliActuate({
+        gateway: body.deviceTopicKey,
+        controlId: parsed.channelId,
+        members,
+        pct,
+      });
+      out = {
+        ...out,
+        ...proof,
+        line: daliActuateProofLine(proof),
+        ok: Boolean(out.ok || proof.ok),
+      };
     }
   }
   if (out.ok && body.deviceTopicKey && body.controlId) {
@@ -1047,9 +1042,8 @@ export async function handleRuntimeDeskActuate(req, res) {
             const isTarget = c.controlId === body.controlId;
             const isMember = heard.has(c.controlId);
             if (!isTarget && !isMember) return c;
-            if (parsed && !heard.size && isTarget) return c;
             const lastValue =
-              desired === "off" ? "0" : desired === "level" ? String(body.level ?? out.value ?? "0") : (out.value ?? "1");
+              desired === "off" ? "0" : desired === "level" ? String(body.level ?? out.value ?? "0") : String(parsed ? (Number.isFinite(actPct) ? actPct : 100) : (out.value ?? "1"));
             return { ...c, lastValue };
           }),
         };

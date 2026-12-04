@@ -48,7 +48,7 @@ import {
 } from "./wb-rules-journal-incidents.mjs";
 
 /** Одна строка в heartbeat и snapshot — иначе UI врёт версией. */
-const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-391";
+const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-392";
 
 /** Prefer `FLOS_*` (FL OS); fall back to legacy `REACTOR_*` for existing deployments. */
 function env(primary, legacy) {
@@ -1254,7 +1254,10 @@ async function runMqttTopicScanCommand(payload) {
       ? { ...mqttMirrorHealth(), settled: isResyncDumpReady() }
       : mqttMirrorHealth();
     const allEntries = onlyDevice
-      ? mirrorEntries.filter((e) => e.deviceTopicKey === onlyDevice)
+      ? mirrorEntries.filter((e) => {
+          const k = String(e?.deviceTopicKey || "");
+          return k === onlyDevice || k.startsWith(`${onlyDevice}_bus_`);
+        })
       : payload?.inputsOnly === true
         ? mirrorEntries.filter((e) => isDeskPressControl(e.controlId))
         : mirrorEntries;

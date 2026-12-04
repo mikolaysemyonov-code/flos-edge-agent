@@ -407,7 +407,8 @@ function runHaDaliJsonCommand(gateway, channelId, cmd, opts) {
 export function syncHaDaliState(gateway, channelId, pct, mired) {
   const parsed = parseDaliChannelId(channelId);
   if (parsed?.kind !== "group") return false;
-  publishHaDaliState(gateway, parsed.channelId, pct, mired);
+  if (mired != null && Number.isFinite(Number(mired))) state.lastTc.set(tcKey(gateway, parsed.channelId), Number(mired));
+  queueHaDaliDrive(gateway, parsed.channelId, pct, { writeMqtt: false, rpc: false });
   return true;
 }
 

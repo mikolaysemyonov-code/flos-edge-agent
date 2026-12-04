@@ -228,19 +228,16 @@
         const j = await r.json().catch(() => ({}));
         if (j && j.line) daliProbeHint = j.line;
         const heard = Array.isArray(j && j.followed) ? j.followed : [];
-        if (j && j.ok && heard.length) {
-          if (desired === "on") patchChannelValue(deviceTopicKey, controlId, j.value || "1");
+        if (j && j.ok) {
+          const onVal = parseDaliCh(controlId) ? (desired === "level" ? extra && extra.level : (j.value || "100")) : (j.value || "1");
+          if (desired === "on") patchChannelValue(deviceTopicKey, controlId, onVal);
           else if (desired === "off") patchChannelValue(deviceTopicKey, controlId, "0");
           else if (desired === "level") patchChannelValue(deviceTopicKey, controlId, extra && extra.level);
           heard.forEach((id) => {
             if (desired === "off") patchChannelValue(deviceTopicKey, id, "0");
             else if (desired === "level") patchChannelValue(deviceTopicKey, id, extra && extra.level);
-            else patchChannelValue(deviceTopicKey, id, j.value || "1");
+            else patchChannelValue(deviceTopicKey, id, onVal);
           });
-        } else if (j && j.ok && !parseDaliCh(controlId)) {
-          if (desired === "on") patchChannelValue(deviceTopicKey, controlId, j.value || "1");
-          else if (desired === "off") patchChannelValue(deviceTopicKey, controlId, "0");
-          else if (desired === "level") patchChannelValue(deviceTopicKey, controlId, extra && extra.level);
         }
         return j || { ok: false };
       } catch (_) {
@@ -394,7 +391,13 @@
       }
       const dali = vis.filter((ch) => parseDaliCh(ch.controlId));
       if (!dali.length) return vis;
-      return dali.filter((ch) => parseDaliCh(ch.controlId).kind === "addr");
+      const addrs = dali.filter((ch) => parseDaliCh(ch.controlId).kind === "addr");
+      if (addrs.length) return addrs;
+      return dali.filter((ch) => {
+        const p = parseDaliCh(ch.controlId);
+        const n = String(ch.name || "").trim();
+        return p && p.kind === "group" && n && !/^свобод/i.test(n);
+      });
     }
     function pairName(s, ch) {
       const name = String(ch.name || "").trim();
@@ -4521,7 +4524,7 @@
         vs.textContent = lineNames.length
           ? lineNames.slice(0, 3).join(" · ")
           : (/dali/i.test(String(s.deviceTopicKey || ""))
-            ? (n ? (n + " адресов на шине") : "Нет адресов — нажмите шину 1, 2 или 3")
+            ? (n ? (n + (/g/i.test(String((face[0] && face[0].controlId) || "")) ? " групп" : " адресов на шине")) : "Группы из разметки. Адреса — шина 1, 2 или 3.")
             : (activeNav === "curtains" ? "Назовите комнату и штору" : "Назовите комнату и линию"));
       }
       const bars = document.createElement("div");
@@ -8521,8 +8524,9 @@
             bus.textContent = "Снимок шины на диске не читается. Слушаю щит заново.";
           }
         }
+        if (j && j.ok && Array.isArray(j.shelves) && j.shelves.length) showShelves(j);
       } catch (_) { /* снимем шину ниже */ }
-      await scanNow();
+      if (!(lastShelvesRows || []).length) await scanNow();
     }
     function pourResultLine(j) {
       const diskOk = j.disk ? j.disk.ok === true : true;
