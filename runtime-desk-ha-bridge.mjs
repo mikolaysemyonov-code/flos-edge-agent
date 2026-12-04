@@ -1018,7 +1018,7 @@ function onBrokerMessage(topic, buf) {
 
 function subscribeHaCommandTopics(client) {
   if (!client || typeof client.subscribe !== "function") return;
-  for (const t of ["/devices/#", "devices/#", "/flos/#", "flos/#"]) {
+  for (const t of ["/flos/#", "flos/#"]) {
     client.subscribe(t, { qos: 0 }, () => {});
   }
 }
@@ -1194,8 +1194,8 @@ function connectPair(cfg) {
       state.remoteOk = true;
     }
     local.subscribe("homeassistant/#", { qos: 0 }, () => {});
-    local.subscribe("/devices/#", { qos: 0 }, () => {});
-    local.subscribe("devices/#", { qos: 0 }, () => {});
+    local.subscribe("/devices/form_logic_os/controls/#", { qos: 0 }, () => {});
+    local.subscribe("devices/form_logic_os/controls/#", { qos: 0 }, () => {});
     if (hostIsThisController(cfg.host)) scheduleDiscover();
   });
   local.on("message", onBrokerMessage);

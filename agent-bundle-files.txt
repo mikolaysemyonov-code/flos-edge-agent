@@ -47,6 +47,7 @@ runtime-desk-pour-curtain.mjs
 runtime-desk-pour-lint.mjs
 runtime-desk-pour-dali-hold.mjs
 runtime-desk-pour-flrt.mjs
+runtime-desk-mqtt-hot.mjs
 runtime-desk-pour-led-hold.mjs
 runtime-desk-actuate.mjs
 runtime-desk-key-scan.mjs

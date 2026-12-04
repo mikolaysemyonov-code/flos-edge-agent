@@ -33,12 +33,13 @@ import { handleDeskCurtainMqtt, startDeskCurtainLoop } from "./runtime-desk-pour
 import { handleDeskDaliHoldMqtt, startDeskDaliHoldLoop } from "./runtime-desk-pour-dali-hold.mjs";
 import { handleDeskFlRtMqtt, startDeskFlRtLoop } from "./runtime-desk-pour-flrt.mjs";
 import { handleDeskLedHoldMqtt, startDeskLedHoldLoop } from "./runtime-desk-pour-led-hold.mjs";
-import { startDeskClimateLoop } from "./runtime-desk-pour-climate-loop.mjs";
+import { handleDeskClimateMqtt, startDeskClimateLoop } from "./runtime-desk-pour-climate-loop.mjs";
 import { handleDeskOccupancyMqtt, isDeskOccupancySensorTopic, startDeskOccupancyLoop } from "./runtime-desk-pour-occupancy.mjs";
-import { startDeskSceneLoop } from "./runtime-desk-pour-scene-loop.mjs";
+import { handleDeskSceneMqtt, startDeskSceneLoop } from "./runtime-desk-pour-scene-loop.mjs";
 import { startDeskCronLoop } from "./runtime-desk-pour-cron-loop.mjs";
-import { startDeskAudioLoop } from "./runtime-desk-pour-audio-loop.mjs";
-import { startDeskMasterLoop } from "./runtime-desk-pour-master.mjs";
+import { handleDeskAudioMqtt, startDeskAudioLoop } from "./runtime-desk-pour-audio-loop.mjs";
+import { handleDeskMasterMqtt, startDeskMasterLoop } from "./runtime-desk-pour-master.mjs";
+import { mqttMirrorBusTopics } from "./runtime-desk-mqtt-hot.mjs";
 import { bindDeskEclerPublish, onDeskEclerCommand } from "./runtime-desk-ecler-rpc.mjs";
 import { isMarkShieldDiscoverableDeviceKey } from "./lib/mark-shield-discoverable-device.mjs";
 import { countOfflineDevices } from "./runtime-desk-shelves.mjs";
@@ -50,7 +51,7 @@ import {
 } from "./wb-rules-journal-incidents.mjs";
 
 /** Одна строка в heartbeat и snapshot — иначе UI врёт версией. */
-const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-416";
+const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-417";
 
 /** Prefer `FLOS_*` (FL OS); fall back to legacy `REACTOR_*` for existing deployments. */
 function env(primary, legacy) {
@@ -1156,7 +1157,6 @@ function isResyncDumpReady() {
   return Date.now() - lastNew >= MQTT_MIRROR_SETTLE_QUIET_MS;
 }
 
-const MQTT_MIRROR_BUS_TOPICS = ["/devices/#", "devices/#"];
 const MQTT_MIRROR_HA_CMD_TOPICS = [
   "flos/cover/#",
   "/flos/cover/#",
@@ -1165,9 +1165,12 @@ const MQTT_MIRROR_HA_CMD_TOPICS = [
   "flos/audio/#",
   "/flos/audio/#",
 ];
+let mqttBusSubscribed = [];
 
 function subscribeMqttMirrorTopics(client, url) {
-  client.subscribe(MQTT_MIRROR_BUS_TOPICS, { qos: 0 }, (err) => {
+  const topics = mqttMirrorBusTopics();
+  mqttBusSubscribed = topics;
+  client.subscribe(topics, { qos: 0 }, (err) => {
     if (err) {
       mqttMirrorState.lastError = err.message ?? String(err);
       console.warn("[flos-edge-agent] mqtt mirror subscribe failed:", mqttMirrorState.lastError);
@@ -1176,7 +1179,11 @@ function subscribeMqttMirrorTopics(client, url) {
     mqttMirrorState.connected = true;
     mqttMirrorState.lastError = null;
     mqttMirrorState.subscribedAtMs = Date.now();
-    if (url) console.log(`[flos-edge-agent] mqtt bus mirror connected ${url}`);
+    if (url) {
+      console.log(
+        `[flos-edge-agent] mqtt bus mirror connected ${url} topics=${topics.length} all=${process.env.FLOS_MQTT_MIRROR_ALL === "1"}`,
+      );
+    }
     client.subscribe(MQTT_MIRROR_HA_CMD_TOPICS, { qos: 0 }, () => {});
   });
 }
@@ -1184,7 +1191,9 @@ function subscribeMqttMirrorTopics(client, url) {
 async function resyncMqttMirrorFromBroker(waitMs) {
   const client = mqttMirrorState.client;
   if (!client || mqttMirrorState.connected !== true) return false;
-  const topics = [...MQTT_MIRROR_BUS_TOPICS];
+  const topics = mqttMirrorBusTopics();
+  const drop = mqttBusSubscribed.filter((t) => !topics.includes(t));
+  mqttBusSubscribed = topics;
   mqttMirrorState.acceptIngest = false;
   mqttMirrorState.subscribedAtMs = null;
   const subscribed = await new Promise((resolve) => {
@@ -1195,8 +1204,8 @@ async function resyncMqttMirrorFromBroker(waitMs) {
       resolve(ok);
     };
     const timer = setTimeout(() => finish(false), 4000);
-    client.unsubscribe(topics, () => {
-      client.subscribe(MQTT_MIRROR_BUS_TOPICS, { qos: 0 }, (err) => {
+    const afterUnsub = () => {
+      client.subscribe(topics, { qos: 0 }, (err) => {
         if (done) return;
         clearTimeout(timer);
         clearMqttMirrorEntries();
@@ -1205,7 +1214,9 @@ async function resyncMqttMirrorFromBroker(waitMs) {
         if (!err) client.subscribe(MQTT_MIRROR_HA_CMD_TOPICS, { qos: 0 }, () => {});
         finish(!err);
       });
-    });
+    };
+    if (drop.length) client.unsubscribe(drop, afterUnsub);
+    else afterUnsub();
   });
   if (!subscribed) {
     mqttMirrorState.acceptIngest = Date.now() >= mqttMirrorQuietUntilMs;
@@ -1222,7 +1233,7 @@ async function resyncMqttMirrorFromBroker(waitMs) {
 async function runMqttTopicScanCommand(payload) {
   const host = typeof payload?.host === "string" && payload.host.trim() ? payload.host.trim() : "127.0.0.1";
   const port = Number(payload?.port) > 0 ? Number(payload.port) : 1883;
-  const scanMs = Math.min(Math.max(Number(payload?.scanMs) || 12_000, 2_000), 25_000);
+  const scanMs = Math.min(Math.max(Number(payload?.scanMs) || 4_000, 2_000), 5_000);
   const markShield = payload?.markShield === true;
   const ackMaxEntries = MQTT_SCAN_ACK_MAX_ENTRIES;
   const collectCap = markShield ? MQTT_SCAN_COLLECT_MAX_ENTRIES : ackMaxEntries;
@@ -1239,17 +1250,26 @@ async function runMqttTopicScanCommand(payload) {
   const instantMirror = payload?.allowUnsettledMirror === true;
   const inputsOnly = payload?.inputsOnly === true;
   const onlyDevice = typeof payload?.deviceTopicKey === "string" ? payload.deviceTopicKey.trim() : "";
+  const fullDump = markShield && !instantMirror;
   let resynced = false;
-  if (!instantMirror && !inputsOnly && !onlyDevice && mqttMirrorState.connected && mqttMirrorState.client) {
+  if (
+    !fullDump &&
+    !instantMirror &&
+    !inputsOnly &&
+    !onlyDevice &&
+    mqttMirrorState.connected &&
+    mqttMirrorState.client
+  ) {
     resynced = await resyncMqttMirrorFromBroker(scanMs);
     if (!resynced) return { ok: false, error: "Шина не ответила" };
   } else if (
+    !fullDump &&
     mqttMirrorState.connected &&
     mqttMirrorState.client &&
     mqttMirrorState.entriesByPath.size === 0 &&
     (inputsOnly || instantMirror)
   ) {
-    resynced = await resyncMqttMirrorFromBroker(Math.min(Math.max(Number(scanMs) || 0, 2000), 8000));
+    resynced = await resyncMqttMirrorFromBroker(Math.min(Math.max(Number(scanMs) || 0, 2000), 5000));
   }
   // Свежий dump — снимок стола. preferMirror: false его не выбрасывает и не ждёт пол в 4 модуля.
   const mirrorWarm =
@@ -1312,8 +1332,8 @@ async function runMqttTopicScanCommand(payload) {
       },
     };
   }
-  // B3: same broker already mirrored — wait on ingest, do not open a second client.
-  if (canReuseMqttMirrorForScan(host, port)) {
+  // Живое зеркало без /devices/# — не ждём settle, отдельный клиент на dump и сразу end.
+  if (!fullDump && canReuseMqttMirrorForScan(host, port)) {
     return runMqttTopicScanViaMirrorWait({ host, port, scanMs, ackMaxEntries, markShield });
   }
   let mqttMod;
@@ -1343,13 +1363,9 @@ async function runMqttTopicScanCommand(payload) {
       };
       client.on("error", (err) => finish(err instanceof Error ? err : new Error(String(err))));
       client.on("connect", () => {
-        client.subscribe(
-          ["/devices/#", "devices/#"],
-          { qos: 0 },
-          (subErr) => {
-            if (subErr) finish(subErr);
-          },
-        );
+        client.subscribe(["/devices/#", "devices/#"], { qos: 0 }, (subErr) => {
+          if (subErr) finish(subErr);
+        });
       });
       client.on("message", (topic, buf) => {
         const normalized = String(topic).replace(/^\/+/, "/").replace(/^([^/])/, "/$1");
@@ -1688,12 +1704,23 @@ function ingestMqttMirrorMessage(topic, buf, packet) {
     try {
       if (dev === "form_logic_os") {
         handleDeskFlRtMqtt(normalized, payload);
+        handleDeskMasterMqtt(normalized, payload);
       } else if (isDeskOccupancySensorTopic("/devices/" + dev + "/controls/" + ctl)) {
         noteDeskHits("occupancy", handleDeskOccupancyMqtt("/devices/" + dev + "/controls/" + ctl, payload));
       } else if (/Input|IN\d|^EXT/i.test(ctl)) {
         handleDeskDaliHoldMqtt(normalized, payload);
         handleDeskLedHoldMqtt(normalized, payload);
+        noteDeskHits("scene", handleDeskSceneMqtt(normalized, payload));
+        noteDeskHits("audio", handleDeskAudioMqtt(normalized, payload));
+        noteDeskHits("master", handleDeskMasterMqtt(normalized, payload));
+        noteDeskHits("curtain", handleDeskCurtainMqtt(normalized, payload));
       } else if (/Curtain|Actuator/i.test(ctl)) {
+        noteDeskHits("curtain", handleDeskCurtainMqtt(normalized, payload));
+      } else {
+        noteDeskHits("climate", handleDeskClimateMqtt(normalized, payload));
+        noteDeskHits("scene", handleDeskSceneMqtt(normalized, payload));
+        noteDeskHits("audio", handleDeskAudioMqtt(normalized, payload));
+        noteDeskHits("master", handleDeskMasterMqtt(normalized, payload));
         noteDeskHits("curtain", handleDeskCurtainMqtt(normalized, payload));
       }
     } catch {
@@ -3566,10 +3593,10 @@ async function main() {
       (Number.isFinite(durationHint) && durationHint > 0 && durationHint <= 1500);
     const scanMs = instant
       ? 0
-      : Number(body?.scanMs) || Number(body?.durationMs) || 8000;
+      : Math.min(Number(body?.scanMs) || Number(body?.durationMs) || 4000, 5000);
     const ack = await runMqttTopicScanCommand({
       markShield: true,
-      preferMirror: true,
+      preferMirror: instant,
       allowUnsettledMirror: instant,
       inputsOnly: body?.inputsOnly === true,
       deviceTopicKey: typeof body?.deviceTopicKey === "string" ? body.deviceTopicKey : "",
