@@ -508,6 +508,7 @@ export function shouldTombstoneHaDiscovery(topic, payload, keepTopics) {
   }
   if (/^fl_form_logic|^fl_reactor/.test(uid)) return false;
   if (/^flos_dali_/.test(uid) || /\/flos_dali_/.test(t)) return false;
+  if (/homeassistant\/cover\//.test(t) && !/flos_led|flos_raw|flos_ha/.test(`${t} ${uid}`)) return false;
   if (/^flos_led_|^flos_raw_/.test(uid) || /flos_led_|flos_raw_/.test(t)) return true;
   const keep = keepTopics instanceof Set ? keepTopics : new Set(keepTopics || []);
   if (keep.has(t)) return false;
