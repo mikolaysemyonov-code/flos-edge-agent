@@ -28,6 +28,7 @@ import {
 import { setRuntimeClockSetter, setRuntimeMqttScanHandler, setRuntimeRootSetter } from "./runtime-desk-http.mjs";
 import { bindDeskHaMirror, onDeskHaBusTraffic, onDeskHaCoverCommand, onDeskHaDaliCommand, onDeskHaDiscovery, republishNamedDaliHa, resumeDeskHaBridgeFromDisk } from "./runtime-desk-ha-bridge.mjs";
 import { repairDeskUserBootSkip } from "./runtime-desk-pour-user.mjs";
+import { prepareCoreWithStaleHide } from "./runtime-desk-pour-stale.mjs";
 import { startDeskAstroLoop } from "./runtime-desk-pour-astro.mjs";
 import { handleDeskCurtainMqtt, startDeskCurtainLoop } from "./runtime-desk-pour-curtain.mjs";
 import { handleDeskDaliHoldMqtt, startDeskDaliHoldLoop } from "./runtime-desk-pour-dali-hold.mjs";
@@ -51,7 +52,7 @@ import {
 } from "./wb-rules-journal-incidents.mjs";
 
 /** Одна строка в heartbeat и snapshot — иначе UI врёт версией. */
-const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-417";
+const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-418";
 
 /** Prefer `FLOS_*` (FL OS); fall back to legacy `REACTOR_*` for existing deployments. */
 function env(primary, legacy) {
@@ -3482,16 +3483,26 @@ function startHandshakeHttpServerIfEnabled() {
       };
       waitHa(0);
       try {
+        const shards = [];
         const userPath = path.join(wbRulesDeployDir(), "40_rules_user.js");
         const prev = fs.readFileSync(userPath, "utf8");
         const next = repairDeskUserBootSkip(prev);
         if (next && next !== prev) {
-          applyShardBundle([{ filename: "40_rules_user.js", content: next }], ["40_rules_user.js"], "desk-boot-skip-413", {
+          shards.push({ filename: "40_rules_user.js", content: next });
+        }
+        const corePath = path.join(wbRulesDeployDir(), "00_core.js");
+        const corePrev = fs.readFileSync(corePath, "utf8");
+        const coreNext = prepareCoreWithStaleHide(corePrev, { persist: false }).content;
+        if (coreNext && coreNext !== corePrev) {
+          shards.push({ filename: "00_core.js", content: coreNext });
+        }
+        if (shards.length) {
+          applyShardBundle(shards, shards.map((f) => f.filename), "desk-boot-skip-418", {
             restart: "debounce",
             restartDelayMs: 4000,
             preserveOtherShards: true,
           });
-          console.log("[flos-edge-agent] 40_rules_user: bootSkip → 1.8s mute");
+          console.log("[flos-edge-agent] boot repair 418: live invert + stale-hide vs map");
         }
       } catch (err) {
         console.warn("[flos-edge-agent] 40_rules_user boot skip:", err?.message ?? err);

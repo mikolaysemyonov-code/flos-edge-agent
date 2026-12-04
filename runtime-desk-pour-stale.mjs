@@ -31,6 +31,19 @@ export function extractFormLogicOsCellIds(src) {
   return ids;
 }
 
+/** vSw/vBri/vTemp из fl_rt map — живые каналы, даже если cells чуть отстал. */
+export function extractFlRtMapIds(src) {
+  const ids = [];
+  for (const row of String(src || "").matchAll(/\bv(?:Sw|Bri|Temp):\s*"([^"]+)"/g)) {
+    if (row[1]) ids.push(row[1]);
+  }
+  return [...new Set(ids)];
+}
+
+export function activeFormLogicOsIds(src) {
+  return [...new Set([...extractFormLogicOsCellIds(src), ...extractFlRtMapIds(src)])];
+}
+
 export function loadEverFlosIds() {
   try {
     const raw = JSON.parse(fs.readFileSync(everPath(), "utf8"));
@@ -90,7 +103,6 @@ function hidePublishLines(ghostIds, activeIds) {
     '      base = "/devices/form_logic_os/controls/" + id;',
     '      publish(base + "/meta", "{\\"type\\":\\"switch\\",\\"hidden\\":true}", 0, true);',
     '      publish(base + "/meta/hidden", "1", 0, true);',
-    '      publish(base + "/meta/error", "1", 0, true);',
     "    }",
     "    for (i = 0; i < show.length; i++) {",
     "      id = show[i];",
@@ -135,7 +147,7 @@ export function staleGhostIds(previousIds, nextIds) {
  * @param {{ beforeIds?: string[], ringIds?: string[], extraIds?: string[], persist?: boolean }} [known]
  */
 export function prepareCoreWithStaleHide(coreSrc, known = {}) {
-  const activeIds = extractFormLogicOsCellIds(coreSrc);
+  const activeIds = activeFormLogicOsIds(coreSrc);
   const ever = [
     ...loadEverFlosIds(),
     ...(known.beforeIds || []),

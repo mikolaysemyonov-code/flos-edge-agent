@@ -237,6 +237,10 @@ export function repairDeskUserBootSkip(src) {
     /if \(_desk_boot_[A-Za-z0-9_]+ > 0\) \{ _desk_boot_[A-Za-z0-9_]+ = _desk_boot_[A-Za-z0-9_]+ - 1; return; \}/g,
     'if (typeof _desk_sol_ready_at === "number" && Date.now() < _desk_sol_ready_at) { if (typeof newValue !== "undefined") __prevVal = newValue; return; }',
   );
+  s = s.replace(
+    /_desk_tog_sol_[A-Za-z0-9_]+ = !_desk_tog_sol_[A-Za-z0-9_]+;\s*var wantState = _desk_tog_sol_[A-Za-z0-9_]+;(?=\s*dev\["form_logic_os"\]\["([^"]+)"\])/g,
+    'var wantState = !wbIsOn(dev["form_logic_os"]["$1"]);',
+  );
   return s;
 }
 
