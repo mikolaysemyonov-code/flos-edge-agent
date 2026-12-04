@@ -324,7 +324,8 @@ function publishHaDaliState(gateway, channelId, pct, mired) {
   const topics = haDaliTopics(gateway, channelId);
   const key = tcKey(gateway, channelId);
   if (mired != null && Number.isFinite(Number(mired))) state.lastTc.set(key, Number(mired));
-  const body = haDaliStatePayload(pct, state.lastTc.get(key));
+  const last = state.lastDaliBri.get(daliBriKey(gateway, channelId));
+  const body = haDaliStatePayload(pct, state.lastTc.get(key), last);
   state.values.set(topics.state, body);
   pub(state.remote || state.local, topics.state, body, true);
 }
@@ -439,9 +440,10 @@ function applyHaDaliCommand(parsed, payload) {
   return true;
 }
 
-export function onDeskHaDaliCommand(topic, buf) {
+export function onDeskHaDaliCommand(topic, buf, packet) {
   const parsed = parseHaDaliCommand(topic);
   if (!parsed) return false;
+  if (packet && packet.retain === true) return true;
   runHaDaliJsonCommand(parsed.gateway, parsed.channelId, haDaliCommandFromPayload(buf ? buf.toString("utf8") : ""));
   return true;
 }
@@ -579,6 +581,9 @@ function publishDiscovery(row) {
     tombstoneGhosts(row.deviceTopicKey, `${family} ${n} Close`, true);
   }
   if (!state.discovered.has(row.uniqueId)) tombstoneGhosts(row.deviceTopicKey, row.controlId);
+  if (row.gateway && row.channelId) {
+    pub(state.remote, haDaliTopics(row.gateway, row.channelId).command, "", true);
+  }
   const first = state.discovered.size === 0;
   pub(state.remote, row.topic, JSON.stringify(row.payload), true);
   state.discovered.add(row.uniqueId);
@@ -918,9 +923,9 @@ function onBrokerMessage(topic, buf) {
   }
 }
 
-function onRemoteMessage(topic, buf) {
+function onRemoteMessage(topic, buf, packet) {
   if (onDeskHaCoverCommand(topic, buf)) return;
-  if (onDeskHaDaliCommand(topic, buf)) return;
+  if (onDeskHaDaliCommand(topic, buf, packet)) return;
   const parsed = parseHaRawTopic(topic);
   if (!parsed || !parsed.isCommand) return;
   const text = buf ? buf.toString("utf8") : "";
@@ -1007,8 +1012,8 @@ function startHaDaliSidekick(alreadyHost) {
   c.on("error", (err) => {
     state.lastError = String(err?.message || err || "ha_dali_mqtt");
   });
-  c.on("message", (topic, buf) => {
-    onDeskHaDaliCommand(topic, buf);
+  c.on("message", (topic, buf, packet) => {
+    onDeskHaDaliCommand(topic, buf, packet);
   });
 }
 

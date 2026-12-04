@@ -48,7 +48,7 @@ import {
 } from "./wb-rules-journal-incidents.mjs";
 
 /** Одна строка в heartbeat и snapshot — иначе UI врёт версией. */
-const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-396";
+const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-397";
 
 /** Prefer `FLOS_*` (FL OS); fall back to legacy `REACTOR_*` for existing deployments. */
 function env(primary, legacy) {
@@ -1631,7 +1631,7 @@ function pruneMirrorControlsForOfflineDevice(deviceTopicKey) {
   return removed;
 }
 
-function ingestMqttMirrorMessage(topic, buf) {
+function ingestMqttMirrorMessage(topic, buf, packet) {
   const normalized = String(topic).replace(/^\/+/, "/").replace(/^([^/])/, "/$1");
   mqttMirrorState.connected = true;
   const quiet = mqttMirrorState.acceptIngest === false || Date.now() < mqttMirrorQuietUntilMs;
@@ -1649,7 +1649,7 @@ function ingestMqttMirrorMessage(topic, buf) {
   if (haParts[0] === "flos") {
     try {
       onDeskHaCoverCommand(normalized, buf);
-      onDeskHaDaliCommand(normalized, buf);
+      onDeskHaDaliCommand(normalized, buf, packet);
       onDeskEclerCommand(normalized, buf);
     } catch {
       /* ignore */
@@ -1969,7 +1969,7 @@ async function startMqttBusMirror() {
   });
   client.handleMessage = (packet, done) => {
     try {
-      ingestMqttMirrorMessage(packet?.topic, packet?.payload);
+      ingestMqttMirrorMessage(packet?.topic, packet?.payload, packet);
     } catch (err) {
       mqttMirrorState.lastError = err?.message ?? String(err);
     }

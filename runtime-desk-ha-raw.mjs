@@ -197,8 +197,9 @@ export function haDaliCommandFromPayload(raw) {
       }
       const hasBri = Object.prototype.hasOwnProperty.call(j, "brightness");
       const b = Number(j.brightness);
-      if (hasBri && Number.isFinite(b)) out.pct = b <= 0 ? 0 : pctFromNumber(b);
+      if (hasBri && Number.isFinite(b) && b > 0) out.pct = pctFromNumber(b);
       else if (st === "ON") out.restore = true;
+      else if (hasBri && Number.isFinite(b) && b <= 0) out.pct = 0;
     } catch {
       return out;
     }
@@ -223,14 +224,17 @@ export function haDaliWantedCommand(gateway, channelId, pct) {
   return { topic: `/devices/${mqttId}/controls/wanted_level/on`, payload: String(n) };
 }
 
-export function haDaliStatePayload(pct, mired) {
+export function haDaliStatePayload(pct, mired, lastPct) {
   const n = Math.max(0, Math.min(100, Number(pct) || 0));
+  const remembered = Number(lastPct);
+  const shown = n > 0 ? n : Number.isFinite(remembered) && remembered > 0 ? remembered : 0;
+  const brightness = shown > 0 ? Math.max(1, Math.round((shown * 255) / 100)) : 0;
   if (n <= 0) {
-    return JSON.stringify({ state: "OFF", brightness: 0, color_mode: "brightness" });
+    return JSON.stringify({ state: "OFF", brightness, color_mode: "brightness" });
   }
   return JSON.stringify({
     state: "ON",
-    brightness: Math.max(1, Math.round((n * 255) / 100)),
+    brightness,
     color_mode: "brightness",
   });
 }
