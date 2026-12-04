@@ -152,6 +152,15 @@ export function haCoverTopics(deviceTopicKey, n) {
   };
 }
 
+/** entity_id как в cottage yaml: cover.wb_mr6c_no114_curtain_1 */
+export function haCoverObjectId(deviceTopicKey, n) {
+  const k = String(deviceTopicKey || "").trim();
+  const m = /^(?:wb-)?([a-z0-9-]+)_(\d+)$/i.exec(k);
+  const slot = String(n || "").trim() || "1";
+  if (!m) return `wb_${k.replace(/\W+/g, "_")}_curtain_${slot}`.toLowerCase();
+  return `wb_${m[1].replace(/-/g, "_")}_no${m[2]}_curtain_${slot}`.toLowerCase();
+}
+
 export function parseHaCoverCommand(topic) {
   const m = /^\/?flos\/cover\/([^/]+)\/(\d+)\/set$/i.exec(String(topic || "").trim());
   if (!m) return null;
@@ -376,9 +385,9 @@ export function buildHaRawDiscovery(deviceTopicKey, controlId, title) {
       hardware,
       topic: `homeassistant/cover/${uniqueId}/config`,
       payload: {
-        name: label,
+        name: String(title || "").trim() || label,
         unique_id: uniqueId,
-        object_id: uniqueId,
+        object_id: haCoverObjectId(deviceTopicKey, pair.n),
         device_class: "curtain",
         command_topic: topics.command,
         state_topic: topics.state,
@@ -389,7 +398,7 @@ export function buildHaRawDiscovery(deviceTopicKey, controlId, title) {
         state_closed: "closed",
         state_stopped: "stopped",
         optimistic: true,
-        has_entity_name: true,
+        has_entity_name: false,
         device: {
           identifiers: ["flos_" + deviceTopicKey],
           name: formatDeskShelfLabel(deviceTopicKey) || deviceTopicKey,
@@ -528,7 +537,11 @@ export function shouldTombstoneHaDiscovery(topic, payload, keepTopics) {
   if (/^fl_form_logic|^fl_reactor/.test(uid)) return false;
   if (/^flos_dali_/.test(uid) || /\/flos_dali_/.test(t)) return false;
   if (/homeassistant\/light\//.test(t) && /wb-?dali|wanted_level/i.test(`${t} ${uid} ${stateTopic}`)) return false;
-  if (/homeassistant\/cover\//.test(t) && !/flos_led|flos_raw|flos_ha/.test(`${t} ${uid}`)) return false;
+  if (/homeassistant\/cover\//.test(t)) {
+    if (/flos_ha_/.test(`${t} ${uid}`)) return false;
+    if (/wb-modbus|wb-engine|\/devices\/wb-/i.test(`${raw} ${uid} ${stateTopic}`)) return true;
+    return false;
+  }
   if (/^flos_led_|^flos_raw_/.test(uid) || /flos_led_|flos_raw_/.test(t)) return true;
   const keep = keepTopics instanceof Set ? keepTopics : new Set(keepTopics || []);
   if (keep.has(t)) return false;

@@ -489,9 +489,9 @@ export function onDeskHaDaliCommand(topic, buf, packet) {
 export function onDeskHaCoverCommand(topic, buf, packet) {
   const parsed = parseHaCoverCommand(topic);
   if (!parsed) return false;
-  if (packet && packet.retain === true) return true;
-  if (!state.running) return true;
   const cmd = String(buf ? buf.toString("utf8") : "").trim().toUpperCase();
+  if (packet && packet.retain === true && !cmd) return true;
+  console.log("[desk-ha] cover set", parsed.deviceTopicKey, parsed.n, cmd);
   let family = "Curtain";
   for (const e of state.entities.values()) {
     if (e.deviceTopicKey === parsed.deviceTopicKey && /^Actuator/i.test(String(e.controlId || ""))) family = "Actuator";
@@ -1041,6 +1041,8 @@ function subscribeHaCommandTopics(client) {
     "flos/#",
     "flos/dali/+/+/set",
     "/flos/dali/+/+/set",
+    "flos/cover/+/+/set",
+    "/flos/cover/+/+/set",
   ]) {
     client.subscribe(t, { qos: 0 }, () => {});
   }

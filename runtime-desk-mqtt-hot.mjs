@@ -54,13 +54,23 @@ export function listDeskMqttHotTopics(opts = {}) {
     add(set, b.shortlong);
     add(set, b.base);
   }
-  for (const b of listDeskCurtainBindings(sol)) add(set, b.topic);
+  const addCurtainLoads = (loads) => {
+    for (const p of loads || []) {
+      const open = "/devices/" + String(p.open || "").replace("/", "/controls/");
+      const close = "/devices/" + String(p.close || "").replace("/", "/controls/");
+      add(set, open);
+      add(set, close);
+      if (open.startsWith("/devices/")) set.add(open + "/on");
+      if (close.startsWith("/devices/")) set.add(close + "/on");
+    }
+  };
+  for (const b of listDeskCurtainBindings(sol)) {
+    add(set, b.topic);
+    addCurtainLoads(b.loads);
+  }
   for (const b of listDeskCurtainDriveBindings(sol)) {
     add(set, b.topic);
-    for (const p of b.loads || []) {
-      add(set, "/devices/" + String(p.open || "").replace("/", "/controls/"));
-      add(set, "/devices/" + String(p.close || "").replace("/", "/controls/"));
-    }
+    addCurtainLoads(b.loads);
   }
   for (const b of listDeskSceneBindings(sol)) add(set, b.topic);
   for (const b of listDeskAudioBindings(sol)) {
