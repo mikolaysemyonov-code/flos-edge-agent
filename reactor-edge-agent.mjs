@@ -52,7 +52,7 @@ import {
 } from "./wb-rules-journal-incidents.mjs";
 
 /** Одна строка в heartbeat и snapshot — иначе UI врёт версией. */
-const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-418";
+const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-419";
 
 /** Prefer `FLOS_*` (FL OS); fall back to legacy `REACTOR_*` for existing deployments. */
 function env(primary, legacy) {
@@ -1703,8 +1703,8 @@ function ingestMqttMirrorMessage(topic, buf, packet) {
     const dev = ctlParts[1] || "";
     const ctl = ctlParts[3] || "";
     try {
+      handleDeskFlRtMqtt(normalized, payload);
       if (dev === "form_logic_os") {
-        handleDeskFlRtMqtt(normalized, payload);
         handleDeskMasterMqtt(normalized, payload);
       } else if (isDeskOccupancySensorTopic("/devices/" + dev + "/controls/" + ctl)) {
         noteDeskHits("occupancy", handleDeskOccupancyMqtt("/devices/" + dev + "/controls/" + ctl, payload));

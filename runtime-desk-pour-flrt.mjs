@@ -134,9 +134,12 @@ function cmdDimmer(cfg, fromBri, pub) {
   } else if (wantOn && bri > 0) lastBri.set(cfg.vSw, bri);
   const wantBr = wantOn ? bri : 0;
   const levelOnly = cfg.pSw === cfg.pBri;
-  const curBr = num(cache.get(ctl(cfg.pDev, cfg.pBri)), 0);
-  const curSw = levelOnly ? curBr > 0 : isOn(cache.get(ctl(cfg.pDev, cfg.pSw)));
-  if ((curSw === wantOn || (levelOnly && curBr === wantBr)) && curBr === wantBr) return;
+  const curBrRaw = cache.get(ctl(cfg.pDev, cfg.pBri));
+  const curSwRaw = levelOnly ? curBrRaw : cache.get(ctl(cfg.pDev, cfg.pSw));
+  const curBr = num(curBrRaw, 0);
+  const curSw = levelOnly ? curBr > 0 : isOn(curSwRaw);
+  const known = curBrRaw !== undefined || curSwRaw !== undefined;
+  if (known && (curSw === wantOn || (levelOnly && curBr === wantBr)) && curBr === wantBr) return;
   writePhys(cfg.pDev, cfg.pBri, String(wantBr), pub);
   if (!levelOnly) writePhys(cfg.pDev, cfg.pSw, wantOn ? "1" : "0", pub);
 }
@@ -196,7 +199,8 @@ export function handleDeskFlRtMqtt(topic, payload, publish, opts = {}) {
   for (const cfg of map.relays || []) {
     if (parsed.dev === "form_logic_os" && parsed.name === cfg.vSw) {
       const want = isOn(body);
-      if (isOn(cache.get(ctl(cfg.pDev, cfg.pSw))) === want) continue;
+      const physRaw = cache.get(ctl(cfg.pDev, cfg.pSw));
+      if (physRaw !== undefined && isOn(physRaw) === want) continue;
       writePhys(cfg.pDev, cfg.pSw, want ? "1" : "0", pub);
       hit.push("cmd:" + cfg.vSw);
     } else if (parsed.dev === cfg.pDev && parsed.name === cfg.pSw) {
