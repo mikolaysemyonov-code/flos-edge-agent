@@ -782,12 +782,16 @@ function tombstoneDroppedDali() {
     const gw = String(s?.deviceTopicKey || "");
     if (/^wb-dali_/i.test(gw)) gws.add(gw);
   }
-  for (const uid of haDroppedDaliUniqueIds([...gws], state.keepIds)) tombstoneUniqueId(uid);
+  const named = new Set(haNamedDaliFromShelves(loadShelves()).map((r) => r.uniqueId));
+  for (const uid of haDroppedDaliUniqueIds([...gws], state.keepIds)) {
+    if (named.has(uid) || state.keepIds.has(uid)) continue;
+    tombstoneUniqueId(uid);
+  }
   for (const gw of gws) {
     for (let bus = 1; bus <= 3; bus += 1) {
       for (let g = 0; g <= 15; g += 1) {
         const cid = `bus_${bus}_g${g}`;
-        if (state.keepIds.has(haDaliUniqueId(gw, cid))) continue;
+        if (state.keepIds.has(haDaliUniqueId(gw, cid)) || named.has(haDaliUniqueId(gw, cid))) continue;
         for (const id of legacyHaDaliUniqueIds(gw, cid)) tombstoneUniqueId(id);
       }
     }
@@ -832,7 +836,14 @@ function maybeForwardClimate(parsed, text) {
 
 function discoverAll() {
   seedValuesFromShelves();
-  const rows = allLoadRows().concat(climateRows());
+  const named = haNamedDaliFromShelves(loadShelves());
+  const byId = new Map();
+  for (const row of named.concat(allLoadRows()).concat(climateRows())) {
+    const prev = byId.get(row.uniqueId);
+    if (prev && prev.named && !row.named) continue;
+    byId.set(row.uniqueId, row);
+  }
+  const rows = [...byId.values()];
   rememberClimateTopics(rows);
   state.keepIds = new Set(rows.map((r) => r.uniqueId));
   state.keepTopics = new Set(rows.map((r) => String(r.topic || "").replace(/^\/+/, "")));

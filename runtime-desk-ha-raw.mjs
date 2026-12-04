@@ -331,7 +331,7 @@ export function buildHaRawDiscovery(deviceTopicKey, controlId, title) {
         brightness_scale: 100,
         on_command_type: "brightness",
         optimistic: true,
-        has_entity_name: true,
+        has_entity_name: false,
         device: {
           identifiers: ["flos_" + dali.gateway],
           name: formatDeskShelfLabel(dali.gateway) || dali.gateway,
@@ -507,6 +507,7 @@ export function shouldTombstoneHaDiscovery(topic, payload, keepTopics) {
     uid = "";
   }
   if (/^fl_form_logic|^fl_reactor/.test(uid)) return false;
+  if (/^flos_dali_/.test(uid) || /\/flos_dali_/.test(t)) return false;
   if (/^flos_led_|^flos_raw_/.test(uid) || /flos_led_|flos_raw_/.test(t)) return true;
   const keep = keepTopics instanceof Set ? keepTopics : new Set(keepTopics || []);
   if (keep.has(t)) return false;
