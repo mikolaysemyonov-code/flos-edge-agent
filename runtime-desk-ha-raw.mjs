@@ -140,10 +140,18 @@ export function parseHaCoverCommand(topic) {
 }
 
 export function haDaliTopics(gateway, channelId) {
+  const base = `flos/dali/${gateway}/${channelId}`;
   return {
-    command: `/flos/dali/${gateway}/${channelId}/set`,
-    state: `/flos/dali/${gateway}/${channelId}/state`,
+    command: `${base}/set`,
+    state: `${base}/state`,
   };
+}
+
+/** HA MQTT не любит ведущий «/». Публикуем обе формы, пока discovery не обновится. */
+export function haMqttTopicVariants(topic) {
+  const t = String(topic || "").replace(/^\/+/, "").trim();
+  if (!t) return [];
+  return [...new Set([t, `/${t}`])];
 }
 
 export function parseHaDaliCommand(topic) {

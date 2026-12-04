@@ -23,6 +23,7 @@ import {
   haNamedDaliFromShelves,
   legacyHaDaliUniqueIds,
   haDaliTopics,
+  haMqttTopicVariants,
   haRawBrightnessControl,
   haRawCanonicalControl,
   haCoverTopics,
@@ -507,15 +508,19 @@ function publishClient(client, topic, payload, retain) {
 
 function pub(client, topic, payload, retain) {
   const t = String(topic || "");
+  if (haFanoutTopic(t)) {
+    const clients = [...new Set([state.remote, state.sidekick, state.local, client].filter(Boolean))];
+    for (const v of haMqttTopicVariants(t)) {
+      if (hostIsThisController(readDeskHaConfig().host)) mirrorPublish(v, payload, retain);
+      for (const c of clients) publishClient(c, v, payload, retain);
+    }
+    return;
+  }
   if (hostIsThisController(readDeskHaConfig().host)) {
     mirrorPublish(topic, payload, retain);
-    if (haFanoutTopic(t) && state.sidekickOk) publishClient(state.sidekick, t, payload, retain);
     return;
   }
   publishClient(client, t, payload, retain);
-  if (haFanoutTopic(t) && state.sidekick && state.sidekick !== client && state.sidekickOk) {
-    publishClient(state.sidekick, t, payload, retain);
-  }
 }
 
 function legacyHaUniqueIds(deviceTopicKey, controlId) {
