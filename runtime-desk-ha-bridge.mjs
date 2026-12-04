@@ -35,7 +35,6 @@ import {
   haRawUniqueId,
   parseHaCoverCommand,
   parseHaDaliCommand,
-  isForeignHaDiscovery,
   isHaRawLoadControl,
   shouldTombstoneHaDiscovery,
   normalizeHaBroker,
@@ -422,7 +421,7 @@ export function syncHaDaliState(gateway, channelId, pct, mired) {
   return true;
 }
 
-function applyHaDaliCommand(parsed, payload) {
+function applyHaDaliCommand(parsed, payload, opts = {}) {
   const t = haDaliGroupTarget(parsed?.deviceTopicKey, parsed?.controlId);
   if (!t) return false;
   if (t.controlId === "wanted_colour_temperature") {
@@ -439,7 +438,10 @@ function applyHaDaliCommand(parsed, payload) {
   if (pct != null && haDaliEchoIgnored(state.daliHold.get(daliBriKey(t.gateway, t.channelId)), pct)) {
     return true;
   }
-  runHaDaliJsonCommand(t.gateway, t.channelId, cmd, { writeMqtt: false, rpc: false });
+  runHaDaliJsonCommand(t.gateway, t.channelId, cmd, {
+    writeMqtt: opts.writeMqtt === true,
+    rpc: false,
+  });
   return true;
 }
 
@@ -463,9 +465,10 @@ export function onDeskHaDaliCommand(topic, buf, packet) {
   return true;
 }
 
-export function onDeskHaCoverCommand(topic, buf) {
+export function onDeskHaCoverCommand(topic, buf, packet) {
   const parsed = parseHaCoverCommand(topic);
   if (!parsed) return false;
+  if (packet && packet.retain === true) return true;
   if (!state.running) return true;
   const cmd = String(buf ? buf.toString("utf8") : "").trim().toUpperCase();
   let family = "Curtain";
@@ -917,7 +920,7 @@ function onBrokerMessage(topic, buf) {
     }
     maybeForwardClimate(parsed, text);
   }
-  if (shouldTombstoneHaDiscovery(topic, text, state.keepTopics) || isForeignHaDiscovery(topic, text)) {
+  if (shouldTombstoneHaDiscovery(topic, text, state.keepTopics)) {
     if (state.discovered.size) {
       pub(state.remote || state.local, topic, "", true);
       state.tombstoned += 1;
@@ -941,13 +944,27 @@ function onBrokerMessage(topic, buf) {
   }
 }
 
+function subscribeHaCommandTopics(client) {
+  if (!client || typeof client.subscribe !== "function") return;
+  for (const t of [
+    "/devices/+/controls/+/on",
+    "devices/+/controls/+/on",
+    "/flos/cover/+/+/set",
+    "flos/cover/+/+/set",
+    "/flos/dali/+/+/set",
+    "flos/dali/+/+/set",
+  ]) {
+    client.subscribe(t, { qos: 0 }, () => {});
+  }
+}
+
 function onRemoteMessage(topic, buf, packet) {
-  if (onDeskHaCoverCommand(topic, buf)) return;
+  if (onDeskHaCoverCommand(topic, buf, packet)) return;
   if (onDeskHaDaliCommand(topic, buf, packet)) return;
   const parsed = parseHaRawTopic(topic);
   if (!parsed || !parsed.isCommand) return;
   const text = buf ? buf.toString("utf8") : "";
-  if (applyHaDaliCommand(parsed, text)) return;
+  if (applyHaDaliCommand(parsed, text, { writeMqtt: true })) return;
   if (parsed.deviceTopicKey === "form_logic_os" && /^th_/.test(String(parsed.controlId || ""))) {
     pub(state.local, parsed.commandTopic, text, false);
     return;
@@ -1016,8 +1033,7 @@ function startHaDaliSidekick(alreadyHost) {
   state.sidekick = c;
   c.on("connect", () => {
     state.sidekickOk = true;
-    c.subscribe("/flos/dali/+/+/set", { qos: 0 }, () => {});
-    c.subscribe("flos/dali/+/+/set", { qos: 0 }, () => {});
+    subscribeHaCommandTopics(c);
     for (const row of haNamedDaliFromShelves(loadShelves())) {
       publishDiscovery(row);
       echoRetained(row);
@@ -1112,6 +1128,7 @@ function connectPair(cfg) {
     }
     local.subscribe("homeassistant/#", { qos: 0 }, () => {});
     local.subscribe("/devices/#", { qos: 0 }, () => {});
+    local.subscribe("devices/#", { qos: 0 }, () => {});
     if (hostIsThisController(cfg.host)) scheduleDiscover();
   });
   local.on("message", onBrokerMessage);
@@ -1135,10 +1152,7 @@ function connectPair(cfg) {
   remote.on("connect", () => {
     state.remoteOk = true;
     state.lastError = "";
-    remote.subscribe("/devices/+/controls/+/on", { qos: 0 }, () => {});
-    remote.subscribe("/flos/cover/+/+/set", { qos: 0 }, () => {});
-    remote.subscribe("/flos/dali/+/+/set", { qos: 0 }, () => {});
-    remote.subscribe("flos/dali/+/+/set", { qos: 0 }, () => {});
+    subscribeHaCommandTopics(remote);
     scheduleDiscover();
   });
   remote.on("offline", () => {

@@ -130,8 +130,8 @@ export function haRawCurtainPair(controlId) {
 
 export function haCoverTopics(deviceTopicKey, n) {
   return {
-    command: `/flos/cover/${deviceTopicKey}/${n}/set`,
-    state: `/flos/cover/${deviceTopicKey}/${n}/state`,
+    command: `flos/cover/${deviceTopicKey}/${n}/set`,
+    state: `flos/cover/${deviceTopicKey}/${n}/state`,
   };
 }
 
@@ -369,7 +369,7 @@ export function buildHaRawDiscovery(deviceTopicKey, controlId, title) {
         state_open: "open",
         state_closed: "closed",
         state_stopped: "stopped",
-        optimistic: false,
+        optimistic: true,
         has_entity_name: true,
         device: {
           identifiers: ["flos_" + deviceTopicKey],
@@ -507,12 +507,12 @@ export function shouldTombstoneHaDiscovery(topic, payload, keepTopics) {
     uid = "";
   }
   if (/^fl_form_logic|^fl_reactor/.test(uid)) return false;
+  if (/^flos_led_|^flos_raw_/.test(uid) || /flos_led_|flos_raw_/.test(t)) return true;
   const keep = keepTopics instanceof Set ? keepTopics : new Set(keepTopics || []);
   if (keep.has(t)) return false;
-  if (!keep.size) return isForeignHaDiscovery(t, raw);
+  if (!keep.size) return false;
   if (/^flos_/.test(uid) || /flos_/.test(t)) return true;
-  if (isForeignHaDiscovery(t, raw)) return true;
-  return /\/devices\/wb-/i.test(stateTopic || raw) && /homeassistant\/(?:light|switch|cover|binary_sensor)\//.test(t);
+  return false;
 }
 
 export function normalizeHaBroker(input) {

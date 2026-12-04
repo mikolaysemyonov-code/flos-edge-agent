@@ -48,7 +48,7 @@ import {
 } from "./wb-rules-journal-incidents.mjs";
 
 /** Одна строка в heartbeat и snapshot — иначе UI врёт версией. */
-const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-398";
+const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-399";
 
 /** Prefer `FLOS_*` (FL OS); fall back to legacy `REACTOR_*` for existing deployments. */
 function env(primary, legacy) {
@@ -1648,7 +1648,7 @@ function ingestMqttMirrorMessage(topic, buf, packet) {
   }
   if (haParts[0] === "flos") {
     try {
-      onDeskHaCoverCommand(normalized, buf);
+      onDeskHaCoverCommand(normalized, buf, packet);
       onDeskHaDaliCommand(normalized, buf, packet);
       onDeskEclerCommand(normalized, buf);
     } catch {
