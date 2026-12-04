@@ -478,8 +478,8 @@ function applyHaDaliCommand(parsed, payload, opts = {}) {
 export function onDeskHaDaliCommand(topic, buf, packet) {
   const parsed = parseHaDaliCommand(topic);
   if (!parsed) return false;
-  if (packet && packet.retain === true) return true;
   const raw = buf ? buf.toString("utf8") : "";
+  if (packet && packet.retain === true && !raw.trim()) return true;
   const cmd = haDaliCommandFromPayload(raw);
   console.log("[desk-ha] dali set", parsed.gateway, parsed.channelId, raw.slice(0, 80));
   runHaDaliJsonCommand(parsed.gateway, parsed.channelId, cmd, { writeMqtt: true, rpc: false });
@@ -1036,7 +1036,12 @@ function onBrokerMessage(topic, buf) {
 
 function subscribeHaCommandTopics(client) {
   if (!client || typeof client.subscribe !== "function") return;
-  for (const t of ["/flos/#", "flos/#"]) {
+  for (const t of [
+    "/flos/#",
+    "flos/#",
+    "flos/dali/+/+/set",
+    "/flos/dali/+/+/set",
+  ]) {
     client.subscribe(t, { qos: 0 }, () => {});
   }
 }
