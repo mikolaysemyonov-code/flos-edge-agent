@@ -146,6 +146,7 @@ export function haDaliTopics(gateway, channelId) {
   return {
     command: `${base}/set`,
     state: `${base}/state`,
+    brightness: `${base}/bri`,
   };
 }
 
@@ -321,13 +322,15 @@ export function buildHaRawDiscovery(deviceTopicKey, controlId, title) {
         name: label,
         unique_id: uniqueId,
         object_id: uniqueId,
-        schema: "json",
         command_topic: topics.command,
         state_topic: topics.state,
-        brightness: true,
-        color_mode: true,
-        supported_color_modes: ["brightness"],
-        optimistic: false,
+        payload_on: "ON",
+        payload_off: "OFF",
+        brightness_command_topic: topics.command,
+        brightness_state_topic: topics.brightness,
+        brightness_scale: 100,
+        on_command_type: "brightness",
+        optimistic: true,
         has_entity_name: true,
         device: {
           identifiers: ["flos_" + dali.gateway],
