@@ -1266,7 +1266,7 @@ export async function handleRuntimeDeskDaliScan(req, res) {
       if (snap?.ok && Array.isArray(snap.snapshot?.entries)) {
         const grouped = groupDeskShelves(snap.snapshot.entries);
         const prev = readLastDeskShelves();
-        const merged = applyDeskScanShelves(prev.shelves || [], grouped, { partial: false, ready: true });
+        const merged = applyDeskScanShelves(prev.shelves || [], grouped, { partial: false, ready: false });
         shelves = withPouredHints(applyMarksToShelves(merged));
         writeLastDeskShelves(
           shelves.map(({ name: _n, room: _r, channels, ...row }) => ({
