@@ -558,16 +558,27 @@ function pubBus(topic, payload, retain) {
   if (state.local && state.local !== state.remote) publishClient(state.local, t, payload, retain);
 }
 
+/** Плитки HA (wb_mr6cu / wb_dali) живут на брокере mini-PC — state и /on туда и обратно. */
+function publishToHaBroker(topic, payload, retain) {
+  const t = String(topic || "");
+  if (!t) return;
+  const clients = [...new Set([state.remote, state.sidekick].filter(Boolean))];
+  if (!clients.length) return;
+  for (const v of haMqttTopicVariants(t)) {
+    for (const c of clients) publishClient(c, v, payload, retain);
+  }
+}
+
 function pub(client, topic, payload, retain) {
   if (haFanoutTopic(topic)) {
     pubHa(topic, payload, retain);
     return;
   }
-  if (state.local || mirrorReady()) {
-    pubBus(topic, payload, retain);
+  if (client && (client === state.remote || client === state.sidekick)) {
+    publishToHaBroker(topic, payload, retain);
     return;
   }
-  publishClient(client, topic, payload, retain);
+  pubBus(topic, payload, retain);
 }
 
 function legacyHaUniqueIds(deviceTopicKey, controlId) {
@@ -952,24 +963,17 @@ function onBrokerMessage(topic, buf) {
     if (state.remote && state.remote !== state.local) onRemoteMessage(topic, buf);
     return;
   }
-  const row = offerDiscovery(parsed);
-  if (row && state.remote && state.remote !== state.local) {
-    pub(state.remote, parsed.stateTopic, text, true);
+  if (parsed && state.remote && state.remote !== state.local) {
+    publishToHaBroker(parsed.stateTopic, text, true);
     state.forwarded += 1;
     state.lastAt = new Date().toISOString();
   }
+  offerDiscovery(parsed);
 }
 
 function subscribeHaCommandTopics(client) {
   if (!client || typeof client.subscribe !== "function") return;
-  for (const t of [
-    "/devices/+/controls/+/on",
-    "devices/+/controls/+/on",
-    "/flos/cover/+/+/set",
-    "flos/cover/+/+/set",
-    "/flos/dali/+/+/set",
-    "flos/dali/+/+/set",
-  ]) {
+  for (const t of ["/devices/#", "devices/#", "/flos/#", "flos/#"]) {
     client.subscribe(t, { qos: 0 }, () => {});
   }
 }
@@ -980,13 +984,7 @@ function onRemoteMessage(topic, buf, packet) {
   const parsed = parseHaRawTopic(topic);
   if (!parsed || !parsed.isCommand) return;
   const text = buf ? buf.toString("utf8") : "";
-  if (applyHaDaliCommand(parsed, text, { writeMqtt: true })) return;
-  if (parsed.deviceTopicKey === "form_logic_os" && /^th_/.test(String(parsed.controlId || ""))) {
-    pub(state.local, parsed.commandTopic, text, false);
-    return;
-  }
-  if (!isHaRawLoadControl(parsed.deviceTopicKey, parsed.controlId)) return;
-  pub(state.local, parsed.commandTopic, text, false);
+  pubBus(parsed.commandTopic, text, false);
 }
 
 function endClient(c) {
