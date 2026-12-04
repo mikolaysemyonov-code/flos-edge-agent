@@ -8,6 +8,7 @@ import mqtt from "mqtt";
 import { applyMarksToShelves, deskMarkingPath, readDeskMarking } from "./runtime-desk-marking.mjs";
 import { daliMqttFromChannel, parseDaliChannelId } from "./runtime-desk-dali.mjs";
 import { noteFlRtPhysHold } from "./runtime-desk-pour-flrt.mjs";
+import { publishLoadLevel } from "./runtime-desk-pour-virt-mqtt.mjs";
 import { daliGroupLevelCommands, daliGroupTempCommands, daliSendCommands, resolveDaliBusId } from "./runtime-desk-dali-rpc.mjs";
 import {
   buildHaRawDiscovery,
@@ -177,6 +178,7 @@ const state = {
   lastDaliBri: new Map(),
   daliGen: new Map(),
   daliHold: new Map(),
+  daliWanted: new Map(),
   lastChannelOn: new Map(),
   keepIds: new Set(),
   keepTopics: new Set(),
@@ -357,6 +359,7 @@ function queueHaDaliDrive(gateway, channelId, pct, opts = {}) {
   const n = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
   const key = daliBriKey(gateway, channelId);
   const gen = bumpDaliGen(gateway, channelId);
+  state.daliWanted.set(key, n);
   state.daliHold.set(key, { pct: n, until: Date.now() + 8000 });
   rememberHaDaliPct(gateway, channelId, n);
   const again = () => {
@@ -370,7 +373,12 @@ function queueHaDaliDrive(gateway, channelId, pct, opts = {}) {
     if (w) {
       pub(state.local, w.topic, w.payload, false);
       const mqttId = daliMqttFromChannel(gateway, channelId);
-      if (mqttId) noteFlRtPhysHold(mqttId, "wanted_level", n);
+      if (mqttId) {
+        noteFlRtPhysHold(mqttId, "wanted_level", n, 8000);
+        publishLoadLevel(`${mqttId}/wanted_level`, n, (topic, payload) => {
+          pub(state.local, topic, payload, false);
+        });
+      }
     }
   }
   if (opts.rpc !== true) return;
@@ -435,7 +443,11 @@ function applyHaDaliCommand(parsed, payload, opts = {}) {
     const last = Number(state.lastDaliBri.get(daliBriKey(t.gateway, t.channelId)));
     pct = last > 0 ? last : 40;
   }
-  if (pct != null && haDaliEchoIgnored(state.daliHold.get(daliBriKey(t.gateway, t.channelId)), pct)) {
+  const key = daliBriKey(t.gateway, t.channelId);
+  if (pct != null && haDaliEchoIgnored(state.daliHold.get(key), pct)) {
+    return true;
+  }
+  if (opts.writeMqtt !== true && Number(state.daliWanted.get(key)) > 0 && pct === 0) {
     return true;
   }
   runHaDaliJsonCommand(t.gateway, t.channelId, cmd, {
@@ -890,9 +902,13 @@ export function onDeskHaBusTraffic(topic, buf) {
     const dali = haDaliGroupTarget(parsed.deviceTopicKey, parsed.controlId);
     if (dali?.controlId === "wanted_level") {
       const n = Number(text);
-      if (
+      const key = daliBriKey(dali.gateway, dali.channelId);
+      const want = Number(state.daliWanted.get(key));
+      if (want > 0 && n === 0) {
+        /* fl_rt/шина гасят эхо — HA держит последнюю команду */
+      } else if (
         Number.isFinite(n) &&
-        !haDaliEchoIgnored(state.daliHold.get(daliBriKey(dali.gateway, dali.channelId)), n)
+        !haDaliEchoIgnored(state.daliHold.get(key), n)
       ) {
         rememberHaDaliPct(dali.gateway, dali.channelId, n);
       }
