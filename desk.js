@@ -6171,19 +6171,27 @@
     }
     function paintLiveValues(prev, next) {
       const updates = new Map();
+      const extra = [];
+      const seen = new Set((prev || []).map((s) => s && s.deviceTopicKey).filter(Boolean));
       for (const s of next || []) {
         if (!s || !s.deviceTopicKey) continue;
         updates.set(s.deviceTopicKey, new Map((s.channels || []).map((c) => [c.controlId, c.lastValue])));
+        if (!seen.has(s.deviceTopicKey)) {
+          seen.add(s.deviceTopicKey);
+          extra.push(s);
+        }
       }
-      return (prev || []).map((s) => {
+      return (prev || []).concat(extra).map((s) => {
         const row = updates.get(s.deviceTopicKey);
         if (!row) return s;
-        return {
-          ...s,
-          channels: (s.channels || []).map((c) =>
-            row.has(c.controlId) ? { ...c, lastValue: row.get(c.controlId) } : c,
-          ),
-        };
+        const channels = (s.channels || []).map((c) =>
+          row.has(c.controlId) ? { ...c, lastValue: row.get(c.controlId) } : c,
+        );
+        const have = new Set(channels.map((c) => c.controlId));
+        row.forEach((v, id) => {
+          if (id && !have.has(id)) channels.push({ controlId: id, lastValue: v });
+        });
+        return { ...s, channels, channelCount: channels.length };
       });
     }
     function sameRoom(a, b) {

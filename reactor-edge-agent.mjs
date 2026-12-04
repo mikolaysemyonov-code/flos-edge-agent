@@ -48,7 +48,7 @@ import {
 } from "./wb-rules-journal-incidents.mjs";
 
 /** Одна строка в heartbeat и snapshot — иначе UI врёт версией. */
-const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-408";
+const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-409";
 
 /** Prefer `FLOS_*` (FL OS); fall back to legacy `REACTOR_*` for existing deployments. */
 function env(primary, legacy) {
@@ -1229,6 +1229,13 @@ async function runMqttTopicScanCommand(payload) {
   if (!instantMirror && !inputsOnly && !onlyDevice && mqttMirrorState.connected && mqttMirrorState.client) {
     resynced = await resyncMqttMirrorFromBroker(scanMs);
     if (!resynced) return { ok: false, error: "Шина не ответила" };
+  } else if (
+    mqttMirrorState.connected &&
+    mqttMirrorState.client &&
+    mqttMirrorState.entriesByPath.size === 0 &&
+    (inputsOnly || instantMirror)
+  ) {
+    resynced = await resyncMqttMirrorFromBroker(Math.min(Math.max(Number(scanMs) || 0, 2000), 8000));
   }
   // Свежий dump — снимок стола. preferMirror: false его не выбрасывает и не ждёт пол в 4 модуля.
   const mirrorWarm =

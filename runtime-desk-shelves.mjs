@@ -445,10 +445,10 @@ export function rememberDeskShelves(prev, next) {
 /**
  * Готовый снимок заменяет стол, включая пустой.
  * Неготовый полный опрос состав не трогает.
- * Частичный опрос (кнопка, один модуль) только обновляет значения.
+ * Частичный опрос (клавиша / один модуль) обновляет значения и дописывает новые входы.
  */
 export function applyDeskScanShelves(prev, next, opts = {}) {
-  if (opts?.partial === true) return patchDeskShelfValues(prev, next);
+  if (opts?.partial === true) return unionDeskShelves(patchDeskShelfValues(prev, next), next);
   // Незавершённый снимок не затирает уже виденные модули и дописывает новые.
   if (opts?.ready === false) return unionDeskShelves(prev, next);
   const prevArr = Array.isArray(prev) ? prev : [];
