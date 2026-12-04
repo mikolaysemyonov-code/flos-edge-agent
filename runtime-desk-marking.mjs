@@ -383,7 +383,7 @@ export function deskEmitRule(id, whenPath, tryBody, opts = {}) {
   const body = String(tryBody || "").replace(/^\n+/, "");
   const boot = "_desk_boot_" + String(id || "").replace(/[^a-zA-Z0-9_]/g, "_");
   const prelude = String(opts.prelude || "").replace(/\s+$/, "");
-  const skip = Number(opts.bootSkip) > 0 ? Number(opts.bootSkip) : 2;
+  const skip = opts.bootSkip == null ? 2 : Math.max(0, Number(opts.bootSkip) || 0);
   const skipLine = "    if (" + boot + " > 0) { " + boot + " = " + boot + " - 1; return; }";
   const onceLine =
     "    if (__prevVal !== undefined && String(newValue) === String(__prevVal)) return;\n    __prevVal = newValue;";
