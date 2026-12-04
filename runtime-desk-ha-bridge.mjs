@@ -29,6 +29,7 @@ import {
   haRawBrightnessControl,
   haRawCanonicalControl,
   haCoverTopics,
+  haCoverDriveTopics,
   haRawCurtainIds,
   haRawCurtainPair,
   haRawIsCurtainModule,
@@ -516,8 +517,9 @@ function applyNativeCoverCommand(parsed, text) {
   if (!pair) return false;
   const cmd = String(text || "").trim().toUpperCase();
   const key = coverHoldKey(parsed.deviceTopicKey, pair.family, pair.n);
-  const openT = `/devices/${parsed.deviceTopicKey}/controls/${pair.family} ${pair.n} Open/on`;
-  const closeT = `/devices/${parsed.deviceTopicKey}/controls/${pair.family} ${pair.n} Close/on`;
+  const drive = haCoverDriveTopics(parsed.deviceTopicKey, pair.n, pair.family);
+  const openT = drive.open;
+  const closeT = drive.close;
   const hold = state.coverHold.get(key);
   if ((cmd === "0" || cmd === "OFF" || cmd === "FALSE") && hold && Date.now() < Number(hold.until) && hold.dir) {
     return true;
@@ -541,6 +543,9 @@ function applyNativeCoverCommand(parsed, text) {
   } else {
     pubBus(closeT, "1", false);
     pubBus(openT, "0", false);
+  }
+  if (drive.via) {
+    console.log("[desk-ha] cover bus", parsed.deviceTopicKey, open ? drive.via.open : drive.via.close, "1");
   }
   return true;
 }

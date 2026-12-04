@@ -167,6 +167,27 @@ export function parseHaCoverCommand(topic) {
   return { deviceTopicKey: m[1], n: m[2] };
 }
 
+/** MR6CU: штора N = K(2N-1) close / K(2N) open. MR6C — native Curtain Open/Close. */
+export function haCoverDriveTopics(deviceTopicKey, n, family = "Curtain") {
+  const key = String(deviceTopicKey || "").trim();
+  const slot = Number(n);
+  const fam = String(family || "Curtain");
+  if (/mr6cu/i.test(key) && slot >= 1 && slot <= 3) {
+    const close = `K${slot * 2 - 1}`;
+    const open = `K${slot * 2}`;
+    return {
+      open: `/devices/${key}/controls/${open}/on`,
+      close: `/devices/${key}/controls/${close}/on`,
+      via: { open, close },
+    };
+  }
+  return {
+    open: `/devices/${key}/controls/${fam} ${slot} Open/on`,
+    close: `/devices/${key}/controls/${fam} ${slot} Close/on`,
+    via: null,
+  };
+}
+
 export function haDaliTopics(gateway, channelId) {
   const base = `flos/dali/${gateway}/${channelId}`;
   return {
