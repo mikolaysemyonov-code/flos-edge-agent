@@ -94,10 +94,11 @@ function writePhys(dev, name, payload, pub) {
 /** HA/стол только что записали шину — эхо старого wanted_level не должно включать virt обратно. */
 export function noteFlRtPhysHold(dev, name, pct, ms = HOLD_MS) {
   const n = Number(pct);
-  physHold.set(ctl(dev, name), {
-    pct: Number.isFinite(n) ? n : 0,
-    until: Date.now() + Math.max(200, Number(ms) || HOLD_MS),
-  });
+  const key = ctl(dev, name);
+  const add = Date.now() + Math.max(200, Number(ms) || HOLD_MS);
+  const prev = physHold.get(key);
+  const until = prev && Number(prev.until) > add ? Number(prev.until) : add;
+  physHold.set(key, { pct: Number.isFinite(n) ? n : 0, until });
 }
 
 function cmdDimmer(cfg, fromBri, pub) {

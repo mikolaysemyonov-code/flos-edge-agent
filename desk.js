@@ -202,7 +202,9 @@
       if (/m1w2|w1/i.test(key) && (/^(Temperature|Humidity|CO2)/i.test(c) || /^(External Sensor|Sensor) \d+$/i.test(c))) return true;
       return false;
     }
+    const liveHold = Object.create(null);
     function patchChannelValue(deviceTopicKey, controlId, lastValue) {
+      liveHold[contactKey(deviceTopicKey, controlId)] = { value: lastValue, until: Date.now() + 8000 };
       lastShelvesRows = (lastShelvesRows || []).map((s) => {
         if (!s || s.deviceTopicKey !== deviceTopicKey) return s;
         return {
@@ -213,10 +215,19 @@
         };
       });
     }
+    function heldOrScan(deviceTopicKey, controlId, scanned) {
+      const h = liveHold[contactKey(deviceTopicKey, controlId)];
+      if (h && Date.now() < h.until) return h.value;
+      return scanned;
+    }
     async function actuateChannel(deviceTopicKey, controlId, desired, extra) {
       const key = contactKey(deviceTopicKey, controlId);
       if (probeBusy[key]) return { ok: false, error: "busy" };
-      probeBusy[key] = true;
+      const daliCh = parseDaliCh(controlId);
+      if (desired === "on") patchChannelValue(deviceTopicKey, controlId, daliCh ? "100" : "1");
+      else if (desired === "off") patchChannelValue(deviceTopicKey, controlId, "0");
+      else if (desired === "level") patchChannelValue(deviceTopicKey, controlId, extra && extra.level);
+      if (!daliCh) probeBusy[key] = true;
       renderMark();
       try {
         const body = Object.assign({ deviceTopicKey: deviceTopicKey, controlId: controlId, desired: desired }, extra || {});
@@ -293,7 +304,7 @@
                 ...s,
                 channels: (s.channels || []).map((c) =>
                   vals.has(c.controlId)
-                    ? { ...c, lastValue: vals.get(c.controlId) }
+                    ? { ...c, lastValue: heldOrScan(s.deviceTopicKey, c.controlId, vals.get(c.controlId)) }
                     : c,
                 ),
               };

@@ -326,13 +326,11 @@ function publishHaDaliState(gateway, channelId, pct, mired) {
   const key = tcKey(gateway, channelId);
   if (mired != null && Number.isFinite(Number(mired))) state.lastTc.set(key, Number(mired));
   const n = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
-  const last = Number(state.lastDaliBri.get(daliBriKey(gateway, channelId)));
-  const bri = n > 0 ? n : last > 0 ? last : 0;
   const on = n > 0 ? "ON" : "OFF";
   state.values.set(topics.state, on);
-  if (bri > 0) state.values.set(topics.brightness, String(bri));
+  state.values.set(topics.brightness, String(n > 0 ? n : 0));
   pub(state.remote || state.local, topics.state, on, true);
-  if (bri > 0) pub(state.remote || state.local, topics.brightness, String(bri), true);
+  pub(state.remote || state.local, topics.brightness, String(n > 0 ? n : 0), true);
 }
 
 function daliBriKey(gateway, channelId) {
@@ -354,7 +352,6 @@ function rememberHaDaliPct(gateway, channelId, pct) {
   const n = Number(pct);
   if (Number.isFinite(n) && n > 0) state.lastDaliBri.set(daliBriKey(gateway, channelId), n);
   publishHaDaliState(gateway, channelId, pct);
-  publishNativeDaliWanted(gateway, channelId, n);
 }
 
 function bumpDaliGen(gateway, channelId) {
@@ -641,9 +638,6 @@ function publishDiscovery(row) {
   }
   if (row.kind === "drive") return;
   if (!state.discovered.has(row.uniqueId)) tombstoneGhosts(row.deviceTopicKey, row.controlId);
-  if (row.gateway && row.channelId) {
-    pub(state.remote, haDaliTopics(row.gateway, row.channelId).command, "", true);
-  }
   const first = state.discovered.size === 0;
   pub(state.remote, row.topic, JSON.stringify(row.payload), true);
   state.discovered.add(row.uniqueId);
@@ -950,7 +944,8 @@ export function onDeskHaBusTraffic(topic, buf) {
       const key = daliBriKey(dali.gateway, dali.channelId);
       const want = Number(state.daliWanted.get(key));
       if (Number.isFinite(want) && ((want > 0 && n === 0) || (want === 0 && n > 0))) {
-        publishNativeDaliWanted(dali.gateway, dali.channelId, want);
+        publishHaDaliState(dali.gateway, dali.channelId, want);
+        if (want === 0) publishNativeDaliWanted(dali.gateway, dali.channelId, 0);
       } else if (
         Number.isFinite(n) &&
         !haDaliEchoIgnored(state.daliHold.get(key), n)
@@ -1038,16 +1033,15 @@ function endClient(c) {
 function pulseNamedDaliState() {
   for (const e of state.entities.values()) {
     if (!e.gateway || !e.channelId) continue;
+    const want = Number(state.daliWanted.get(daliBriKey(e.gateway, e.channelId)));
+    if (Number.isFinite(want)) {
+      publishHaDaliState(e.gateway, e.channelId, want);
+      continue;
+    }
     const st = haDaliTopics(e.gateway, e.channelId).state;
     const body = state.values.get(st);
     if (body == null || body === "") continue;
     pub(state.remote || state.local, st, body, true);
-  }
-  for (const [key, n] of state.daliWanted) {
-    if (!(Number(n) > 0)) continue;
-    const i = String(key).indexOf("\0");
-    if (i < 0) continue;
-    publishNativeDaliWanted(String(key).slice(0, i), String(key).slice(i + 1), n);
   }
 }
 
