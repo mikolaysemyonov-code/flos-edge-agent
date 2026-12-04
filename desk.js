@@ -8567,7 +8567,11 @@
           : j.bus.restarted
             ? "Движок перезапущен, файл не подтверждён"
             : "Движок не перезапущен")
-        : (j.restarted ? "Движок перезапущен" : "");
+        : (j.deferredRestart
+          ? "Ядро перезапустится через полминуты"
+          : j.restarted
+            ? "Движок перезапущен"
+            : "Без рестарта движка");
       const timerLine = j.bus && j.bus.timersReset ? "таймеры и удержания сброшены" : "";
       const mqttLine = (j.bus && j.bus.mqttPublished) || j.mqttPublished
         ? "Шина " + ((j.bus && j.bus.mqttPublished) || j.mqttPublished)

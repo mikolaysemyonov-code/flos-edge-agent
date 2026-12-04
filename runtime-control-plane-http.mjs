@@ -4,7 +4,6 @@
  */
 
 import { execSync } from "node:child_process";
-import os from "node:os";
 import { deskGateAllows, readDeskGate } from "./runtime-desk-gate.mjs";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -357,42 +356,25 @@ export function proveWbRulesEngine(opts = {}) {
 }
 
 let restartTimer = null;
-let loadWatchTimer = null;
 
 export function resetScheduledWbRulesRestart() {
   if (restartTimer) clearTimeout(restartTimer);
   restartTimer = null;
-  if (loadWatchTimer) clearInterval(loadWatchTimer);
-  loadWatchTimer = null;
+}
+
+/** 00_core — отложенный restart. 40_rules_user — inotify, без systemctl. */
+export function deskPourRestartMode(shards) {
+  const names = (Array.isArray(shards) ? shards : []).map((s) => String(s?.filename || s || ""));
+  if (names.some((f) => /^00_core\.js$/i.test(f))) return "debounce";
+  return false;
 }
 
 export function scheduleWbRulesRestart(opts = {}) {
   const delayMs = Number.isFinite(Number(opts.delayMs)) ? Number(opts.delayMs) : 25_000;
-  const loadLimit = Number(opts.loadLimit) > 0 ? Number(opts.loadLimit) : 5;
-  const watchMs = Number(opts.watchMs) > 0 ? Number(opts.watchMs) : 45_000;
-  const loadNow = typeof opts.loadNow === "function" ? opts.loadNow : () => os.loadavg()[0];
   if (restartTimer) clearTimeout(restartTimer);
   restartTimer = setTimeout(() => {
     restartTimer = null;
     restartWbRules();
-    const started = Date.now();
-    if (loadWatchTimer) clearInterval(loadWatchTimer);
-    loadWatchTimer = setInterval(() => {
-      const load = Number(loadNow()) || 0;
-      if (load > loadLimit) {
-        clearInterval(loadWatchTimer);
-        loadWatchTimer = null;
-        console.warn("[runtime-control-plane] load", load, ">", loadLimit, "rollback");
-        rollbackToPreviousBackup().catch((err) =>
-          console.warn("[runtime-control-plane] rollback after load:", err?.message ?? err),
-        );
-        return;
-      }
-      if (Date.now() - started >= watchMs) {
-        clearInterval(loadWatchTimer);
-        loadWatchTimer = null;
-      }
-    }, 5_000);
   }, delayMs);
   return { deferred: true, delayMs };
 }
@@ -492,9 +474,6 @@ export function applyShardBundle(shards, loadOrder, revisionId, options = {}) {
   if (options.restart === "debounce") {
     const sch = scheduleWbRulesRestart({
       delayMs: options.restartDelayMs,
-      loadLimit: options.loadLimit,
-      watchMs: options.loadWatchMs,
-      loadNow: options.loadNow,
     });
     return {
       deployDir,
@@ -837,7 +816,7 @@ export async function handleRuntimeDeskPour(req, res) {
       backupCurrentStateBeforeApply();
       result = applyShardBundle(pkg.shards, pkg.loadOrder, pkg.revisionId, {
         preserveOtherShards: true,
-        restart: "debounce",
+        restart: deskPourRestartMode(pkg.shards),
       });
       recordRelease({
         revisionId: pkg.revisionId,
