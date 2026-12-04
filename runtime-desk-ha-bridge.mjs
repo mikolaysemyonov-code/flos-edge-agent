@@ -369,6 +369,15 @@ function daliGenLive(gateway, channelId, gen) {
 function queueHaDaliDrive(gateway, channelId, pct, opts = {}) {
   const n = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
   const key = daliBriKey(gateway, channelId);
+  const hold = state.daliHold.get(key);
+  if (
+    opts.writeMqtt !== false &&
+    Number(state.daliWanted.get(key)) === n &&
+    hold &&
+    Date.now() < Number(hold.until)
+  ) {
+    return;
+  }
   const gen = bumpDaliGen(gateway, channelId);
   state.daliWanted.set(key, n);
   state.daliHold.set(key, { pct: n, until: Date.now() + 12000 });
@@ -520,7 +529,9 @@ function applyNativeCoverCommand(parsed, text) {
   const open = cmd === "OPEN" || ((pair.dir === "open" || !pair.dir) && pulse);
   const close = cmd === "CLOSE" || (pair.dir === "close" && pulse);
   if (!open && !close) return false;
-  state.coverHold.set(key, { dir: open ? "open" : "close", until: Date.now() + 25000 });
+  const dir = open ? "open" : "close";
+  if (hold && hold.dir === dir && Date.now() < Number(hold.until)) return true;
+  state.coverHold.set(key, { dir, until: Date.now() + 25000 });
   if (open) {
     pubBus(openT, "1", false);
     pubBus(closeT, "0", false);
@@ -920,8 +931,7 @@ function assistBrightnessZero(parsed, payload) {
 export function onDeskHaBusTraffic(topic, buf) {
   const parsed = parseHaRawTopic(topic);
   const textEarly = buf ? buf.toString("utf8") : "";
-  if (parsed?.isCommand && applyNativeCoverCommand(parsed, textEarly)) return;
-  if (parsed?.isCommand && applyHaDaliCommand(parsed, textEarly, { writeMqtt: true })) return;
+  if (parsed?.isCommand && applyHaDaliCommand(parsed, textEarly)) return;
   if (!state.running) return;
   if (!parsed) return;
   if (haRawIsSlavedRelay(parsed.controlId, state.driveKeys.has(parsed.deviceTopicKey), parsed.deviceTopicKey)) {
@@ -990,7 +1000,7 @@ function onBrokerMessage(topic, buf) {
   }
   if (parsed?.isCommand) {
     if (applyNativeCoverCommand(parsed, text)) return;
-    if (applyHaDaliCommand(parsed, text, { writeMqtt: true })) return;
+    if (applyHaDaliCommand(parsed, text)) return;
     assistLedCommand(parsed, text);
     assistBrightnessZero(parsed, text);
     if (state.remote && state.remote !== state.local) onRemoteMessage(topic, buf);
@@ -1054,7 +1064,7 @@ function startDaliStatePulse() {
   if (state.liveTimer) clearInterval(state.liveTimer);
   state.liveTimer = setInterval(() => {
     if (state.running) pulseNamedDaliState();
-  }, 4000);
+  }, 20000);
 }
 
 export function stopDeskHaBridge() {
