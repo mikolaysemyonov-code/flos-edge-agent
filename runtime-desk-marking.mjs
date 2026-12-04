@@ -381,13 +381,14 @@ function deskRuleCatch(id) {
 export function deskEmitRule(id, whenPath, tryBody, opts = {}) {
   const colon = deskColonCell(whenPath);
   const body = String(tryBody || "").replace(/^\n+/, "");
-  const boot = "_desk_boot_" + String(id || "").replace(/[^a-zA-Z0-9_]/g, "_");
   const prelude = String(opts.prelude || "").replace(/\s+$/, "");
-  const skip = opts.bootSkip == null ? 2 : Math.max(0, Number(opts.bootSkip) || 0);
-  const skipLine = "    if (" + boot + " > 0) { " + boot + " = " + boot + " - 1; return; }";
+  const mute =
+    opts.bootSkip === 0
+      ? ""
+      : '    if (typeof _desk_sol_ready_at === "number" && Date.now() < _desk_sol_ready_at) { if (typeof newValue !== "undefined") __prevVal = newValue; return; }';
   const onceLine =
     "    if (__prevVal !== undefined && String(newValue) === String(__prevVal)) return;\n    __prevVal = newValue;";
-  const head = ["(function () {", prelude, "  var " + boot + " = " + skip + ";", "  var __prevVal;"].filter(Boolean);
+  const head = ["(function () {", prelude, "  var __prevVal;"].filter(Boolean);
   if (colon) {
     return [
       ...head,
@@ -395,7 +396,7 @@ export function deskEmitRule(id, whenPath, tryBody, opts = {}) {
       "  var __idle = false;",
       "  var __prev = false;",
       "  trackMqtt(" + JSON.stringify(colon.topic) + ", function (message) {",
-      skipLine,
+      mute,
       "      var raw = message && typeof message === \"object\" ? message.value : message;",
       "    if (__prevVal !== undefined && String(raw) === String(__prevVal)) return;",
       "    __prevVal = raw;",
@@ -415,7 +416,7 @@ export function deskEmitRule(id, whenPath, tryBody, opts = {}) {
       "  defineRule(" + JSON.stringify(id) + ", {",
       deskWhenSpec(when),
       "  then: function (newValue) {",
-      skipLine,
+      mute,
       onceLine,
       deskIdleGuard("newValue"),
       body,
@@ -431,7 +432,7 @@ export function deskEmitRule(id, whenPath, tryBody, opts = {}) {
     "  defineRule(" + JSON.stringify(id) + ", {",
     deskWhenSpec(when),
     "  then: function (newValue) {",
-    skipLine,
+    mute,
     onceLine,
     inner,
     "  }",

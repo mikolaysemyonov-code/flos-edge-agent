@@ -15,6 +15,7 @@ import {
   runtimeHttpPathHandler,
   applyMonolithScript,
   applyShardBundle,
+  wbRulesDeployDir,
   backupCurrentStateBeforeApply,
   exportIntegratorUserRuleFiles,
   snapshotRulesInventory,
@@ -26,6 +27,7 @@ import {
 } from "./runtime-control-plane-http.mjs";
 import { setRuntimeClockSetter, setRuntimeMqttScanHandler, setRuntimeRootSetter } from "./runtime-desk-http.mjs";
 import { bindDeskHaMirror, onDeskHaBusTraffic, onDeskHaCoverCommand, onDeskHaDaliCommand, onDeskHaDiscovery, republishNamedDaliHa, resumeDeskHaBridgeFromDisk } from "./runtime-desk-ha-bridge.mjs";
+import { repairDeskUserBootSkip } from "./runtime-desk-pour-user.mjs";
 import { startDeskAstroLoop } from "./runtime-desk-pour-astro.mjs";
 import { handleDeskCurtainMqtt, startDeskCurtainLoop } from "./runtime-desk-pour-curtain.mjs";
 import { handleDeskDaliHoldMqtt, startDeskDaliHoldLoop } from "./runtime-desk-pour-dali-hold.mjs";
@@ -48,7 +50,7 @@ import {
 } from "./wb-rules-journal-incidents.mjs";
 
 /** Одна строка в heartbeat и snapshot — иначе UI врёт версией. */
-const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-412";
+const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-413";
 
 /** Prefer `FLOS_*` (FL OS); fall back to legacy `REACTOR_*` for existing deployments. */
 function env(primary, legacy) {
@@ -3439,6 +3441,21 @@ function startHandshakeHttpServerIfEnabled() {
         if (n < 40) setTimeout(() => waitHa(n + 1), 500);
       };
       waitHa(0);
+      try {
+        const userPath = path.join(wbRulesDeployDir(), "40_rules_user.js");
+        const prev = fs.readFileSync(userPath, "utf8");
+        const next = repairDeskUserBootSkip(prev);
+        if (next && next !== prev) {
+          applyShardBundle([{ filename: "40_rules_user.js", content: next }], ["40_rules_user.js"], "desk-boot-skip-413", {
+            restart: "debounce",
+            restartDelayMs: 4000,
+            preserveOtherShards: true,
+          });
+          console.log("[flos-edge-agent] 40_rules_user: bootSkip → 1.8s mute");
+        }
+      } catch (err) {
+        console.warn("[flos-edge-agent] 40_rules_user boot skip:", err?.message ?? err);
+      }
     });
   };
   tryListen(0);

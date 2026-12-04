@@ -176,7 +176,7 @@ function emitToggle(sol) {
   }
   return deskEmitRule(id, when, body, {
     pressEdge: !counter,
-    bootSkip: 1,
+    bootSkip: counter ? 1 : 0,
   });
 }
 
@@ -223,10 +223,29 @@ function chunksFor(list, opts = {}) {
   return chunks;
 }
 
+export function repairDeskUserBootSkip(src) {
+  let s = String(src || "");
+  if (!s) return s;
+  if (s.includes("desk_sol") && !/var _desk_sol_ready_at\b/.test(s)) {
+    if (/\/\/ desk_sol[^\n]*\n/.test(s)) {
+      s = s.replace(/(\/\/ desk_sol[^\n]*\n)/, "$1var _desk_sol_ready_at = Date.now() + 1800;\n");
+    } else {
+      s = "var _desk_sol_ready_at = Date.now() + 1800;\n" + s;
+    }
+  }
+  s = s.replace(
+    /if \(_desk_boot_[A-Za-z0-9_]+ > 0\) \{ _desk_boot_[A-Za-z0-9_]+ = _desk_boot_[A-Za-z0-9_]+ - 1; return; \}/g,
+    'if (typeof _desk_sol_ready_at === "number" && Date.now() < _desk_sol_ready_at) { if (typeof newValue !== "undefined") __prevVal = newValue; return; }',
+  );
+  return s;
+}
+
 function joinUser(base, chunks) {
-  const banner = "// desk_sol — типовые со стола LAN\n";
+  const banner = "// desk_sol — типовые со стола LAN\nvar _desk_sol_ready_at = Date.now() + 1800;\n";
   const body = chunks.length ? banner + chunks.join("\n\n") + "\n" : "";
-  return ((base ? base + "\n\n" : "") + body).replace(/\n{3,}/g, "\n\n").trim() + (body || base ? "\n" : "");
+  return repairDeskUserBootSkip(
+    ((base ? base + "\n\n" : "") + body).replace(/\n{3,}/g, "\n\n").trim() + (body || base ? "\n" : ""),
+  );
 }
 
 /**
@@ -271,6 +290,7 @@ export function mergeDeskSolutionsIntoUser(userSrc, solutions, opts = {}) {
     content = content ? content.replace(/\s*$/, "") + "\n" : "";
   }
   const lint = lintDeskPour(targets, chunks.join("\n"));
+  content = repairDeskUserBootSkip(content);
   return {
     content,
     emitted: chunks.filter((c) => !c.startsWith("// desk_sol_owner:__vav\n") && !c.startsWith("// desk_sol_owner:__astro\n")).length,
