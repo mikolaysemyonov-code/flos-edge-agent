@@ -167,26 +167,18 @@ export function parseHaCoverCommand(topic) {
   return { deviceTopicKey: m[1], n: m[2] };
 }
 
-/** Сначала native Curtain Open/Close (есть на MR6CU). K — те же реле, дубль. */
+/** Только native Curtain/Actuator Open/Close. K на MR6CU трогает сам драйвер модуля. */
 export function haCoverDriveTopics(deviceTopicKey, n, family = "Curtain") {
   const key = String(deviceTopicKey || "").trim();
   const slot = Number(n);
   const fam = String(family || "Curtain");
-  const out = {
+  return {
     open: `/devices/${key}/controls/${fam} ${slot} Open/on`,
     close: `/devices/${key}/controls/${fam} ${slot} Close/on`,
     via: null,
     kOpen: "",
     kClose: "",
   };
-  if (/mr6cu/i.test(key) && slot >= 1 && slot <= 3) {
-    const close = `K${slot * 2 - 1}`;
-    const open = `K${slot * 2}`;
-    out.via = { open, close };
-    out.kOpen = `/devices/${key}/controls/${open}/on`;
-    out.kClose = `/devices/${key}/controls/${close}/on`;
-  }
-  return out;
 }
 
 export function haDaliTopics(gateway, channelId) {
