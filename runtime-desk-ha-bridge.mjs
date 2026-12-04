@@ -528,6 +528,8 @@ function applyNativeCoverCommand(parsed, text) {
     state.coverHold.delete(key);
     pubBus(openT, "0", false);
     pubBus(closeT, "0", false);
+    if (drive.kOpen) pubBus(drive.kOpen, "0", false);
+    if (drive.kClose) pubBus(drive.kClose, "0", false);
     return true;
   }
   const pulse = cmd === "1" || cmd === "ON" || cmd === "TRUE";
@@ -540,13 +542,21 @@ function applyNativeCoverCommand(parsed, text) {
   if (open) {
     pubBus(openT, "1", false);
     pubBus(closeT, "0", false);
+    if (drive.kOpen) pubBus(drive.kOpen, "1", false);
+    if (drive.kClose) pubBus(drive.kClose, "0", false);
   } else {
     pubBus(closeT, "1", false);
     pubBus(openT, "0", false);
+    if (drive.kClose) pubBus(drive.kClose, "1", false);
+    if (drive.kOpen) pubBus(drive.kOpen, "0", false);
   }
-  if (drive.via) {
-    console.log("[desk-ha] cover bus", parsed.deviceTopicKey, open ? drive.via.open : drive.via.close, "1");
-  }
+  console.log(
+    "[desk-ha] cover bus",
+    parsed.deviceTopicKey,
+    open ? `Curtain ${pair.n} Open` : `Curtain ${pair.n} Close`,
+    drive.via ? (open ? drive.via.open : drive.via.close) : "",
+    "1",
+  );
   return true;
 }
 
