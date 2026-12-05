@@ -52,7 +52,7 @@ import {
 } from "./wb-rules-journal-incidents.mjs";
 
 /** Одна строка в heartbeat и snapshot — иначе UI врёт версией. */
-const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-428";
+const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-429";
 
 /** Prefer `FLOS_*` (FL OS); fall back to legacy `REACTOR_*` for existing deployments. */
 function env(primary, legacy) {
@@ -1159,10 +1159,10 @@ function isResyncDumpReady() {
 }
 
 const MQTT_MIRROR_HA_CMD_TOPICS = [
-  "flos/cover/#",
-  "/flos/cover/#",
-  "flos/dali/#",
-  "/flos/dali/#",
+  "flos/cover/+/+/set",
+  "/flos/cover/+/+/set",
+  "flos/dali/+/+/set",
+  "/flos/dali/+/+/set",
   "flos/audio/#",
   "/flos/audio/#",
 ];
@@ -1701,7 +1701,9 @@ function ingestMqttMirrorMessage(topic, buf, packet) {
     const dev = ctlParts[1] || "";
     const ctl = ctlParts[3] || "";
     try {
-      onDeskHaBusTraffic(normalized, buf);
+      if (dev === "form_logic_os" || /Curtain|Actuator|wanted_level/i.test(ctl)) {
+        onDeskHaBusTraffic(normalized, buf);
+      }
       handleDeskFlRtMqtt(normalized, payload);
       if (dev === "form_logic_os") {
         handleDeskMasterMqtt(normalized, payload);

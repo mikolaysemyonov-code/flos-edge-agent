@@ -345,15 +345,19 @@ function nativeWantedStateTopic(gateway, channelId) {
 
 function publishNativeDaliWanted(gateway, channelId, n) {
   const t = nativeWantedStateTopic(gateway, channelId);
-  if (!t) return;
-  publishToHaBroker(t, String(Math.max(0, Math.round(Number(n) || 0))), true);
+  if (!t || !state.sidekick) return;
+  const body = String(Math.max(0, Math.round(Number(n) || 0)));
+  for (const v of haMqttTopicVariants(t)) publishClient(state.sidekick, v, body, true);
 }
 
 function rememberHaDaliPct(gateway, channelId, pct) {
   const n = Number(pct);
   if (Number.isFinite(n) && n > 0) state.lastDaliBri.set(daliBriKey(gateway, channelId), n);
+  const topics = haDaliTopics(gateway, channelId);
+  const on = n > 0 ? "ON" : "OFF";
+  const bri = String(n > 0 ? Math.max(0, Math.round(n)) : 0);
+  if (state.values.get(topics.state) === on && state.values.get(topics.brightness) === bri) return;
   publishHaDaliState(gateway, channelId, pct);
-  publishNativeDaliWanted(gateway, channelId, Number.isFinite(n) ? n : 0);
 }
 
 function bumpDaliGen(gateway, channelId) {
