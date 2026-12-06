@@ -2,8 +2,9 @@
  * Свет по солнцу. NOAA в агенте (MQTT). В wb-rules нельзя: setValue из
  * setInterval/then даёт preventsyield (lib.js:253).
  */
-import { physPath } from "./runtime-desk-pour-core.mjs";
+import { physPath, virtCell } from "./runtime-desk-pour-core.mjs";
 import { readDeskDocument } from "./runtime-desk-marking.mjs";
+import { flosOn } from "./runtime-desk-pour-virt-mqtt.mjs";
 
 export const DESK_ASTRO_IDS = new Set(["scene_astro_on"]);
 
@@ -93,6 +94,8 @@ function nightLoads(sol, targets) {
 }
 
 function mqttOnTopic(path) {
+  const cell = virtCell(path);
+  if (cell) return flosOn(cell);
   const slash = String(path || "").indexOf("/");
   if (slash <= 0) return "";
   return "/devices/" + path.slice(0, slash) + "/controls/" + path.slice(slash + 1) + "/on";
@@ -186,21 +189,26 @@ export async function runDeskAstroTick(publish, opts = {}) {
       );
       if (fan.n && !fan.mqtt) console.warn("[desk-astro] MQTT не подключен, реле не трогали");
     };
-    if (nowMin >= onMin) {
+    const onDue = nowMin >= onMin;
+    const offDue = nowMin >= offMin && nowMin < onMin;
+    const nightDue = night.length > 0 && nowMin >= nightMin && !offDue;
+    if (onDue) {
       const k = id + ":on:" + day;
       if (stamps.get(k) !== day) {
         stamps.set(k, day);
         note("on", await fanOut(publish, targets, true));
         fired.push("on");
       }
-    } else if (nowMin >= offMin) {
+    }
+    if (offDue) {
       const k = id + ":off:" + day;
       if (stamps.get(k) !== day) {
         stamps.set(k, day);
         note("off", await fanOut(publish, targets, false));
         fired.push("off");
       }
-    } else if (night.length && nowMin >= nightMin) {
+    }
+    if (nightDue) {
       const k = id + ":n:" + day;
       if (stamps.get(k) !== day) {
         stamps.set(k, day);

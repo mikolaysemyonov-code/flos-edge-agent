@@ -40,7 +40,7 @@ import { handleDeskSceneMqtt, startDeskSceneLoop } from "./runtime-desk-pour-sce
 import { startDeskCronLoop } from "./runtime-desk-pour-cron-loop.mjs";
 import { handleDeskAudioMqtt, startDeskAudioLoop } from "./runtime-desk-pour-audio-loop.mjs";
 import { handleDeskMasterMqtt, startDeskMasterLoop } from "./runtime-desk-pour-master.mjs";
-import { mqttMirrorBusTopics } from "./runtime-desk-mqtt-hot.mjs";
+import { listDeskWallKeyWildcards, mqttMirrorBusTopics } from "./runtime-desk-mqtt-hot.mjs";
 import { bindDeskEclerPublish, onDeskEclerCommand } from "./runtime-desk-ecler-rpc.mjs";
 import { isMarkShieldDiscoverableDeviceKey } from "./lib/mark-shield-discoverable-device.mjs";
 import { countOfflineDevices } from "./runtime-desk-shelves.mjs";
@@ -52,7 +52,7 @@ import {
 } from "./wb-rules-journal-incidents.mjs";
 
 /** Одна строка в heartbeat и snapshot — иначе UI врёт версией. */
-const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-429";
+const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-431";
 
 /** Prefer `FLOS_*` (FL OS); fall back to legacy `REACTOR_*` for existing deployments. */
 function env(primary, legacy) {
@@ -1167,6 +1167,16 @@ const MQTT_MIRROR_HA_CMD_TOPICS = [
   "/flos/audio/#",
 ];
 let mqttBusSubscribed = [];
+let wallKeyMirrorSubbed = false;
+
+function subscribeWallKeyMirrorTopics() {
+  const client = mqttMirrorState.client;
+  if (!client || wallKeyMirrorSubbed) return;
+  const extra = listDeskWallKeyWildcards();
+  if (!extra.length) return;
+  wallKeyMirrorSubbed = true;
+  client.subscribe(extra, { qos: 0 }, () => {});
+}
 
 function subscribeMqttMirrorTopics(client, url) {
   const topics = mqttMirrorBusTopics();
@@ -1250,6 +1260,7 @@ async function runMqttTopicScanCommand(payload) {
   const hasMirrorNow = mqttMirrorState.connected === true && mqttMirrorState.entriesByPath.size > 0;
   const instantMirror = payload?.allowUnsettledMirror === true;
   const inputsOnly = payload?.inputsOnly === true;
+  if (inputsOnly) subscribeWallKeyMirrorTopics();
   const onlyDevice = typeof payload?.deviceTopicKey === "string" ? payload.deviceTopicKey.trim() : "";
   const fullDump = markShield && !instantMirror;
   let resynced = false;
@@ -3498,12 +3509,12 @@ function startHandshakeHttpServerIfEnabled() {
           shards.push({ filename: "00_core.js", content: coreNext });
         }
         if (shards.length) {
-          applyShardBundle(shards, shards.map((f) => f.filename), "desk-boot-skip-418", {
+          applyShardBundle(shards, shards.map((f) => f.filename), "desk-boot-skip-431", {
             restart: "debounce",
             restartDelayMs: 4000,
             preserveOtherShards: true,
           });
-          console.log("[flos-edge-agent] boot repair 418: live invert + stale-hide vs map");
+          console.log("[flos-edge-agent] boot repair 431: invert phys + write relay");
         }
       } catch (err) {
         console.warn("[flos-edge-agent] 40_rules_user boot skip:", err?.message ?? err);

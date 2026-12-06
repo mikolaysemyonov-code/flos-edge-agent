@@ -25,6 +25,25 @@ function pathOf(c) {
   return physPath(c.deviceTopicKey, c.controlId);
 }
 
+/** d_wb_mr6cu_97_K3 → wb-mr6cu_97/K3. Клавиша инвертирует железо, не устаревшую виртуалку. */
+export function deskVirtCellToPhysPath(cell) {
+  const s = String(cell || "");
+  const mr = /^d_wb_mr6cu_(\d+)_K(\d+)$/i.exec(s);
+  if (mr) return "wb-mr6cu_" + mr[1] + "/K" + mr[2];
+  const led = /^d_wb_led_(\d+)_ch(\d+)$/i.exec(s);
+  if (led) return "wb-led_" + led[1] + "/Channel " + led[2];
+  return "";
+}
+
+function wantStateFromPhys(cellOrPath) {
+  const phys = String(cellOrPath || "").includes("/")
+    ? String(cellOrPath)
+    : deskVirtCellToPhysPath(cellOrPath);
+  if (phys) return "      var wantState = !wbIsOn(readValue(" + esc(phys) + "));";
+  if (!cellOrPath) return "      var wantState = false;";
+  return "      var wantState = !wbIsOn(dev[\"form_logic_os\"][" + esc(cellOrPath) + "]);";
+}
+
 function buttonWhen(trig, kind) {
   const dev = liveDeskDeviceKey(trig?.deviceTopicKey);
   const cid = deskButtonCounter(trig?.controlId, kind, dev);
@@ -152,9 +171,21 @@ export function preserveDeskRules(previous, incoming) {
   return `${next.replace(/\s*$/, "")}\n\n${safe.join("\n\n")}\n`;
 }
 
-/** Кнопка только переключает ячейку. Яркость и канал пишет мост fl_rt_cmd. */
 function virtualAssign(cell, expr) {
   return `      dev["form_logic_os"][${esc(cell)}] = ${expr};`;
+}
+
+function physAssign(path, expr) {
+  const p = String(path || "");
+  const i = p.indexOf("/");
+  if (i <= 0) return "";
+  return `      dev[${esc(p.slice(0, i))}][${esc(p.slice(i + 1))}] = ${expr};`;
+}
+
+function loadAssign(cell, path, expr) {
+  const virt = virtualAssign(cell, expr);
+  const phys = physAssign(path, expr);
+  return phys ? virt + "\n" + phys : virt;
 }
 
 function emitToggle(sol) {
@@ -167,11 +198,12 @@ function emitToggle(sol) {
   const counter = /Press Counter|\scounter$/i.test(when);
   let body;
   if (mode === "off" || mode === "on") {
-    body = cells.map((c) => virtualAssign(c, mode === "on" ? "true" : "false")).join("\n");
+    const lit = mode === "on" ? "true" : "false";
+    body = cells.map((c, i) => loadAssign(c, loads[i], lit)).join("\n");
   } else {
     body = [
-      `      var wantState = !wbIsOn(dev["form_logic_os"][${esc(cells[0])}]);`,
-      ...cells.map((c) => virtualAssign(c, "wantState")),
+      wantStateFromPhys(loads[0] || cells[0]),
+      ...cells.map((c, i) => loadAssign(c, loads[i], "wantState")),
     ].join("\n");
   }
   return deskEmitRule(id, when, body, {
@@ -239,7 +271,30 @@ export function repairDeskUserBootSkip(src) {
   );
   s = s.replace(
     /_desk_tog_sol_[A-Za-z0-9_]+ = !_desk_tog_sol_[A-Za-z0-9_]+;\s*var wantState = _desk_tog_sol_[A-Za-z0-9_]+;(?=\s*dev\["form_logic_os"\]\["([^"]+)"\])/g,
-    'var wantState = !wbIsOn(dev["form_logic_os"]["$1"]);',
+    (_m, cell) => wantStateFromPhys(cell).trim(),
+  );
+  s = s.replace(
+    /var wantState = !wbIsOn\(dev\["form_logic_os"\]\["([^"]+)"\]\);/g,
+    (_m, cell) => wantStateFromPhys(cell).trim(),
+  );
+  s = s.replace(
+    /dev\["form_logic_os"\]\["([^"]+)"\] = (wantState|true|false);(\r?\n[ \t]*dev\["wb-[^"]+"\]\[[^\]]+\] = \2;)?/g,
+    (full, cell, expr, already) => {
+      if (already) return full;
+      const path = deskVirtCellToPhysPath(cell);
+      if (!path) return full;
+      const slash = path.indexOf("/");
+      return (
+        full +
+        "\n      dev[" +
+        esc(path.slice(0, slash)) +
+        "][" +
+        esc(path.slice(slash + 1)) +
+        "] = " +
+        expr +
+        ";"
+      );
+    },
   );
   return s;
 }
