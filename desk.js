@@ -4897,8 +4897,10 @@
         }),
       }).then((r) => r.json()).then((j) => {
         const err = j && (j.error || (j.bus && j.bus.error));
-        if (j && j.match) daliProbeHint = "Группа на шине: " + (j.onBus || []).length + " адресов";
-        else if (j && j.ok) daliProbeHint = "Группа на столе" + (err ? " · шина: " + err : "");
+        if (j && j.match) {
+          daliProbeHint = "Группа на шине: " + (j.onBus || []).length + " адресов";
+          if (j.ha && j.ha.daliNamed) daliProbeHint += " · HA " + j.ha.daliNamed;
+        } else if (j && j.ok) daliProbeHint = "Группа на столе" + (err ? " · шина: " + err : "");
         else daliProbeHint = "Группа не записалась" + (err ? ": " + err : "");
         if (j && j.ok) return loadLast().then(() => true);
         return false;

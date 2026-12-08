@@ -118,6 +118,21 @@ export function daliGroupMemberCommands(add, remove, group) {
   return cmds;
 }
 
+/** Светильник только в этой группе — иначе малый квадрат жжёт и большой. */
+export function daliStripOtherGroupCommands(addrs, keepGroup, otherGroups) {
+  const keep = Number(keepGroup);
+  const cmds = [];
+  const others = [...new Set((Array.isArray(otherGroups) ? otherGroups : []).map(Number))].filter(
+    (n) => Number.isInteger(n) && n >= 0 && n <= 15 && n !== keep,
+  );
+  for (const a of addrs || []) {
+    const n = Number(a);
+    if (!Number.isInteger(n) || n < 0 || n > 63) continue;
+    for (const g of others) cmds.push(`RemoveFromGroup(A${n}, ${g})`);
+  }
+  return cmds;
+}
+
 export function daliArcFromPercent(pct) {
   const n = Math.max(0, Math.min(100, Number(pct) || 0));
   if (n <= 0) return 0;
@@ -411,14 +426,18 @@ export async function queryAddrsInGroup({ busId, addrs, group }) {
   };
 }
 
-async function patchDaliDeviceGroupBit({ gateway, bus, addr, group, want }) {
+async function patchDaliDeviceGroupBit({ gateway, bus, addr, group, want, exclusive }) {
   const deviceId = daliMqttFromChannel(gateway, `bus_${bus}_${addr}`);
   if (!deviceId) return { ok: false, error: "need_device" };
   const got = await daliMqttRpc("Editor/GetDevice", { deviceId }, 12_000);
   if (got?.error) return { ok: false, error: rpcErr(got, "get_device"), deviceId };
   const cfg = { ...((got.result && got.result.config) || {}) };
   const groups = Array.from({ length: 16 }, (_, i) => Boolean((Array.isArray(cfg.groups) ? cfg.groups : [])[i]));
-  groups[Number(group)] = Boolean(want);
+  if (exclusive && want) {
+    for (let i = 0; i < 16; i += 1) groups[i] = i === Number(group);
+  } else {
+    groups[Number(group)] = Boolean(want);
+  }
   const set = await daliMqttRpc("Editor/SetDevice", { deviceId, config: { ...cfg, groups } }, 30_000);
   if (set?.error) return { ok: false, error: rpcErr(set, "set_device"), deviceId };
   return { ok: true, deviceId };
@@ -431,16 +450,21 @@ export async function applyDaliGroupMembers({
   addAddrs,
   removeAddrs,
   memberControlIds,
+  stripGroups,
 }) {
   const busId = await resolveDaliBusId(gateway, bus);
   if (!busId) return { ok: false, error: "need_bus" };
-  const cmds = daliGroupMemberCommands(addAddrs, removeAddrs, group);
+  const live = memberAddrsOf(memberControlIds).length ? memberAddrsOf(memberControlIds) : [...(addAddrs || [])];
+  const cmds = [
+    ...daliGroupMemberCommands(addAddrs, removeAddrs, group),
+    ...daliStripOtherGroupCommands(live, group, stripGroups),
+  ];
   let sent = { ok: true, skipped: true, reason: "no_change" };
   if (cmds.length) {
     sent = await daliSendCommands(busId, cmds, Math.min(90_000, 15_000 + cmds.length * 4_000));
   }
   const patched = [];
-  for (const a of addAddrs || []) patched.push(await patchDaliDeviceGroupBit({ gateway, bus, addr: a, group, want: true }));
+  for (const a of live) patched.push(await patchDaliDeviceGroupBit({ gateway, bus, addr: a, group, want: true, exclusive: true }));
   for (const a of removeAddrs || []) patched.push(await patchDaliDeviceGroupBit({ gateway, bus, addr: a, group, want: false }));
   const addrs = memberAddrsOf(memberControlIds).length ? memberAddrsOf(memberControlIds) : [...(addAddrs || [])];
   const q = await queryAddrsInGroup({ busId, addrs, group });

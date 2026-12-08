@@ -98,7 +98,9 @@ function flRtPhys(opts) {
 export function listDeskMqttHotTopics(opts = {}) {
   const set = new Set(MQTT_MIRROR_HOT_WILDCARDS);
   const sol = opts.solutions;
-  for (const b of listDeskOccupancyBindings(sol)) add(set, b.sensor);
+  if (String(process.env.FLOS_MQTT_OCCUPANCY || "").trim() === "1") {
+    for (const b of listDeskOccupancyBindings(sol)) add(set, b.sensor);
+  }
   for (const b of listDeskClimateBindings(sol)) {
     add(set, b.sensor);
     add(set, b.aux);
@@ -147,7 +149,13 @@ export function listDeskMqttHotTopics(opts = {}) {
   for (const cfg of map.relays || []) {
     if (cfg.pDev && cfg.pSw) add(set, "/devices/" + cfg.pDev + "/controls/" + cfg.pSw);
   }
-  for (const t of listDeskWallKeyWildcards(opts)) set.add(t);
+  const wantWall =
+    opts.includeWallKeys === true ||
+    Array.isArray(opts.wallKeys) ||
+    String(process.env.FLOS_MQTT_WALL_KEYS || "").trim() === "1";
+  if (wantWall) {
+    for (const t of listDeskWallKeyWildcards(opts)) set.add(t);
+  }
   return [...set].slice(0, 400);
 }
 

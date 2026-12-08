@@ -52,7 +52,7 @@ import {
 } from "./wb-rules-journal-incidents.mjs";
 
 /** Одна строка в heartbeat и snapshot — иначе UI врёт версией. */
-const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-431";
+const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-433";
 
 /** Prefer `FLOS_*` (FL OS); fall back to legacy `REACTOR_*` for existing deployments. */
 function env(primary, legacy) {
@@ -1178,10 +1178,37 @@ function subscribeWallKeyMirrorTopics() {
   client.subscribe(extra, { qos: 0 }, () => {});
 }
 
+function subscribeMqttTopicChunks(client, topics, done) {
+  const list = (Array.isArray(topics) ? topics : []).filter(Boolean);
+  const finish = typeof done === "function" ? done : () => {};
+  if (!client || !list.length) {
+    finish(null);
+    return;
+  }
+  const chunk = 16;
+  let i = 0;
+  const next = (err) => {
+    if (err) {
+      finish(err);
+      return;
+    }
+    if (i >= list.length) {
+      finish(null);
+      return;
+    }
+    const slice = list.slice(i, i + chunk);
+    i += chunk;
+    client.subscribe(slice, { qos: 0 }, (subErr) => {
+      setTimeout(() => next(subErr), 30);
+    });
+  };
+  next(null);
+}
+
 function subscribeMqttMirrorTopics(client, url) {
   const topics = mqttMirrorBusTopics();
   mqttBusSubscribed = topics;
-  client.subscribe(topics, { qos: 0 }, (err) => {
+  subscribeMqttTopicChunks(client, topics, (err) => {
     if (err) {
       mqttMirrorState.lastError = err.message ?? String(err);
       console.warn("[flos-edge-agent] mqtt mirror subscribe failed:", mqttMirrorState.lastError);
@@ -1216,7 +1243,7 @@ async function resyncMqttMirrorFromBroker(waitMs) {
     };
     const timer = setTimeout(() => finish(false), 4000);
     const afterUnsub = () => {
-      client.subscribe(topics, { qos: 0 }, (err) => {
+      subscribeMqttTopicChunks(client, topics, (err) => {
         if (done) return;
         clearTimeout(timer);
         clearMqttMirrorEntries();
@@ -1715,11 +1742,16 @@ function ingestMqttMirrorMessage(topic, buf, packet) {
       if (dev === "form_logic_os" || /Curtain|Actuator|wanted_level/i.test(ctl)) {
         onDeskHaBusTraffic(normalized, buf);
       }
+      const occTopic = "/devices/" + dev + "/controls/" + ctl;
+      if (isDeskOccupancySensorTopic(occTopic)) {
+        if (!quiet && String(process.env.FLOS_MQTT_OCCUPANCY || "").trim() === "1") {
+          noteDeskHits("occupancy", handleDeskOccupancyMqtt(occTopic, payload));
+        }
+        return;
+      }
       handleDeskFlRtMqtt(normalized, payload);
       if (dev === "form_logic_os") {
         handleDeskMasterMqtt(normalized, payload);
-      } else if (isDeskOccupancySensorTopic("/devices/" + dev + "/controls/" + ctl)) {
-        noteDeskHits("occupancy", handleDeskOccupancyMqtt("/devices/" + dev + "/controls/" + ctl, payload));
       } else if (/Input|IN\d|^EXT/i.test(ctl)) {
         handleDeskDaliHoldMqtt(normalized, payload);
         handleDeskLedHoldMqtt(normalized, payload);
@@ -2005,6 +2037,7 @@ async function startMqttBusMirror() {
   mqttMirrorState.brokerPort = port;
   const client = connect(url, {
     connectTimeout: 8_000,
+    keepalive: 300,
     reconnectPeriod: 3_000,
     protocolVersion: 4,
     clean: true,

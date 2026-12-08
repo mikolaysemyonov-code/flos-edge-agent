@@ -61,6 +61,7 @@ import {
 import {
   applyDaliGroupMembers,
   daliBridgeStatus,
+  daliGroupLevelCommands,
   daliGroupTempCommands,
   daliSendCommands,
   installDaliBridge,
@@ -1005,8 +1006,12 @@ export async function handleRuntimeDeskActuate(req, res) {
     const desired = desiredAct;
     const pct = desired === "off" ? 0 : desired === "level" ? Number(body.level ?? out.value) : 100;
     actPct = pct;
-    if (out.ok && parsed.kind === "group") {
+    if (parsed.kind === "group") {
       const n = Number.isFinite(pct) ? pct : 100;
+      const busId = await resolveDaliBusId(body.deviceTopicKey, parsed.bus);
+      const sent = await daliSendCommands(busId, daliGroupLevelCommands(parsed.group, n), 8_000);
+      if (sent?.ok === false) out = { ...out, ok: false, via: "dapc", error: sent.error || out.error };
+      else out = { ...out, ok: true, via: out.via || "dapc" };
       syncHaDaliState(body.deviceTopicKey, parsed.channelId, n);
     }
     if (body.prove === true) {
@@ -1099,6 +1104,17 @@ export async function handleRuntimeDeskDaliGroup(req, res) {
     jsonEnd(res, 409, { ok: false, error: marked.error || "desk_group" });
     return;
   }
+  const chans = readDeskMarking()?.shelves?.[gateway]?.channels || {};
+  const stripGroups = [];
+  for (const [id, row] of Object.entries(chans)) {
+    const p = parseDaliChannelId(id);
+    if (p?.kind !== "group" || p.bus !== parsed.bus || p.group === parsed.group) continue;
+    stripGroups.push(p.group);
+    const left = (Array.isArray(row?.members) ? row.members : []).filter((m) => !nextSet.has(m));
+    if (left.length !== (Array.isArray(row?.members) ? row.members.length : 0)) {
+      upsertDeskShelfMark({ deviceTopicKey: gateway, controlId: p.channelId, members: left });
+    }
+  }
   const bus = await applyDaliGroupMembers({
     gateway,
     bus: parsed.bus,
@@ -1106,6 +1122,7 @@ export async function handleRuntimeDeskDaliGroup(req, res) {
     addAddrs,
     removeAddrs,
     memberControlIds: members,
+    stripGroups,
   });
   const proof = await verifyDaliGroupOnBus({
     gateway,
@@ -1113,6 +1130,12 @@ export async function handleRuntimeDeskDaliGroup(req, res) {
     members,
     apply: false,
   });
+  let ha = { ok: false, daliNamed: 0 };
+  try {
+    ha = republishNamedDaliHa();
+  } catch {
+    ha = { ok: false, daliNamed: 0 };
+  }
   jsonEnd(res, 200, {
     ok: true,
     controlId: parsed.channelId,
@@ -1123,6 +1146,7 @@ export async function handleRuntimeDeskDaliGroup(req, res) {
     missing: proof.missing,
     extra: proof.extra,
     match: proof.ok === true,
+    ha,
     error: bus.ok || bus.skipped ? undefined : bus.error || "dali_group",
   });
 }

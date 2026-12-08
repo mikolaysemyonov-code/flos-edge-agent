@@ -13,6 +13,7 @@ export const DESK_OCCUPANCY_IDS = new Set([
 ]);
 
 const timers = new Map();
+const lastOn = new Map();
 let publishFn = null;
 let started = false;
 let bindCache = null;
@@ -87,6 +88,7 @@ function apply(b, pct, pub) {
 export function resetDeskOccupancyState() {
   for (const t of timers.values()) clearTimeout(t);
   timers.clear();
+  lastOn.clear();
   bindCache = null;
   bindCacheAt = 0;
   sensorSet = null;
@@ -100,6 +102,8 @@ export function handleDeskOccupancyMqtt(topic, payload, publish, opts = {}) {
   const hit = [];
   for (const b of listDeskOccupancyBindings(opts.solutions)) {
     if (b.sensor !== key) continue;
+    if (lastOn.get(b.id) === on) continue;
+    lastOn.set(b.id, on);
     const prev = timers.get(b.id);
     if (prev) clearTimeout(prev);
     timers.delete(b.id);

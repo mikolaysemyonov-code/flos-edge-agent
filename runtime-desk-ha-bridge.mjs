@@ -475,7 +475,7 @@ function applyHaDaliCommand(parsed, payload, opts = {}) {
   }
   runHaDaliJsonCommand(t.gateway, t.channelId, cmd, {
     writeMqtt: fromHa,
-    rpc: false,
+    rpc: true,
   });
   return true;
 }
@@ -487,7 +487,7 @@ export function onDeskHaDaliCommand(topic, buf, packet) {
   if (packet && packet.retain === true && !raw.trim()) return true;
   const cmd = haDaliCommandFromPayload(raw);
   console.log("[desk-ha] dali set", parsed.gateway, parsed.channelId, raw.slice(0, 80));
-  runHaDaliJsonCommand(parsed.gateway, parsed.channelId, cmd, { writeMqtt: true, rpc: false });
+  runHaDaliJsonCommand(parsed.gateway, parsed.channelId, cmd, { writeMqtt: true, rpc: true });
   return true;
 }
 
