@@ -52,7 +52,7 @@ import {
 } from "./wb-rules-journal-incidents.mjs";
 
 /** Одна строка в heartbeat и snapshot — иначе UI врёт версией. */
-const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-433";
+const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-434";
 
 /** Prefer `FLOS_*` (FL OS); fall back to legacy `REACTOR_*` for existing deployments. */
 function env(primary, legacy) {
@@ -1749,7 +1749,9 @@ function ingestMqttMirrorMessage(topic, buf, packet) {
         }
         return;
       }
-      handleDeskFlRtMqtt(normalized, payload);
+      if (dev === "form_logic_os" || /^wb-(led|mr|mdm|mwac|dali)/i.test(dev) || /wanted_level/i.test(ctl)) {
+        handleDeskFlRtMqtt(normalized, payload);
+      }
       if (dev === "form_logic_os") {
         handleDeskMasterMqtt(normalized, payload);
       } else if (/Input|IN\d|^EXT/i.test(ctl)) {
@@ -1761,15 +1763,18 @@ function ingestMqttMirrorMessage(topic, buf, packet) {
         noteDeskHits("curtain", handleDeskCurtainMqtt(normalized, payload));
       } else if (/Curtain|Actuator/i.test(ctl)) {
         noteDeskHits("curtain", handleDeskCurtainMqtt(normalized, payload));
-      } else {
+      } else if (/Temperature|Humidity|CO2|Illuminance/i.test(ctl)) {
         noteDeskHits("climate", handleDeskClimateMqtt(normalized, payload));
-        noteDeskHits("scene", handleDeskSceneMqtt(normalized, payload));
-        noteDeskHits("audio", handleDeskAudioMqtt(normalized, payload));
-        noteDeskHits("master", handleDeskMasterMqtt(normalized, payload));
-        noteDeskHits("curtain", handleDeskCurtainMqtt(normalized, payload));
       }
     } catch {
       /* ignore */
+    }
+    if (
+      /Brightness|Temperature|Humidity|CO2|Illuminance|Current|Voltage|Power|Sound Level|Max Motion|^IN\d/i.test(
+        ctl,
+      )
+    ) {
+      return;
     }
   }
   const parts = normalized.split("/").filter(Boolean);
@@ -1829,7 +1834,9 @@ function ingestMqttMirrorMessage(topic, buf, packet) {
   else if (raw.startsWith("{") || raw.startsWith("[")) valueType = "json";
   else if (raw.length > 0) valueType = "text";
   const lastValue = mqttLeafValue(raw);
-  if (!mqttMirrorState.entriesByPath.has(topicPath)) mqttMirrorState.lastNewPathAtMs = Date.now();
+  const prev = mqttMirrorState.entriesByPath.get(topicPath);
+  if (prev && prev.lastValue === lastValue) return;
+  if (!prev) mqttMirrorState.lastNewPathAtMs = Date.now();
   mqttMirrorState.entriesByPath.set(topicPath, {
     id: `${deviceTopicKey}:${controlId}`,
     deviceTopicKey,
