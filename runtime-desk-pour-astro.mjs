@@ -192,28 +192,38 @@ export async function runDeskAstroTick(publish, opts = {}) {
     const onDue = nowMin >= onMin;
     const offDue = nowMin >= offMin && nowMin < onMin;
     const nightDue = night.length > 0 && nowMin >= nightMin && !offDue;
+    const within = (eventMin) => {
+      const d = (nowMin - eventMin + 1440) % 1440;
+      return d <= 30;
+    };
     if (onDue) {
       const k = id + ":on:" + day;
       if (stamps.get(k) !== day) {
         stamps.set(k, day);
-        note("on", await fanOut(publish, targets, true));
-        fired.push("on");
+        if (within(onMin)) {
+          note("on", await fanOut(publish, targets, true));
+          fired.push("on");
+        }
       }
     }
     if (offDue) {
       const k = id + ":off:" + day;
       if (stamps.get(k) !== day) {
         stamps.set(k, day);
-        note("off", await fanOut(publish, targets, false));
-        fired.push("off");
+        if (within(offMin)) {
+          note("off", await fanOut(publish, targets, false));
+          fired.push("off");
+        }
       }
     }
     if (nightDue) {
       const k = id + ":n:" + day;
       if (stamps.get(k) !== day) {
         stamps.set(k, day);
-        note("night", await fanOut(publish, night, false));
-        fired.push("night");
+        if (within(nightMin)) {
+          note("night", await fanOut(publish, night, false));
+          fired.push("night");
+        }
       }
     }
   }
