@@ -52,7 +52,7 @@ import {
 } from "./wb-rules-journal-incidents.mjs";
 
 /** Одна строка в heartbeat и snapshot — иначе UI врёт версией. */
-const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-436";
+const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-437";
 
 /** Prefer `FLOS_*` (FL OS); fall back to legacy `REACTOR_*` for existing deployments. */
 function env(primary, legacy) {
@@ -1732,7 +1732,6 @@ function ingestMqttMirrorMessage(topic, buf, packet) {
     }
     return;
   }
-  if (quiet) return;
   const ctlParts = normalized.split("/").filter(Boolean);
   const isCtl = ctlParts[0] === "devices" && ctlParts[2] === "controls" && ctlParts.length >= 4;
   if (isCtl) {
@@ -1740,7 +1739,7 @@ function ingestMqttMirrorMessage(topic, buf, packet) {
     const dev = ctlParts[1] || "";
     const ctl = ctlParts[3] || "";
     try {
-      if (dev === "form_logic_os" || /Curtain|Actuator|wanted_level/i.test(ctl)) {
+      if (!quiet && (dev === "form_logic_os" || /Curtain|Actuator|wanted_level/i.test(ctl))) {
         onDeskHaBusTraffic(normalized, buf);
       }
       const occTopic = "/devices/" + dev + "/controls/" + ctl;
@@ -1759,15 +1758,14 @@ function ingestMqttMirrorMessage(topic, buf, packet) {
         noteDeskHits("curtain", handleDeskCurtainMqtt(normalized, payload));
         return;
       }
-      if (!quiet) {
-        handleDeskFlRtMqtt(normalized, payload);
-        if (dev === "form_logic_os") {
-          handleDeskMasterMqtt(normalized, payload);
-        } else if (/Curtain|Actuator/i.test(ctl)) {
-          noteDeskHits("curtain", handleDeskCurtainMqtt(normalized, payload));
-        } else if (/Temperature|Humidity|CO2|VOC|Illuminance|Current Temperature/i.test(ctl)) {
-          noteDeskHits("climate", handleDeskClimateMqtt(normalized, payload));
-        }
+      if (quiet) return;
+      handleDeskFlRtMqtt(normalized, payload);
+      if (dev === "form_logic_os") {
+        handleDeskMasterMqtt(normalized, payload);
+      } else if (/Curtain|Actuator/i.test(ctl)) {
+        noteDeskHits("curtain", handleDeskCurtainMqtt(normalized, payload));
+      } else if (/Temperature|Humidity|CO2|VOC|Illuminance|Current Temperature/i.test(ctl)) {
+        noteDeskHits("climate", handleDeskClimateMqtt(normalized, payload));
       }
     } catch {
       /* ignore */
@@ -3724,19 +3722,19 @@ async function main() {
     c.publish(String(topic), String(payload ?? ""), { qos: 0, retain: retain === true });
     return true;
   };
+  startDeskCurtainLoop(deskMqttPublish);
+  startDeskDaliHoldLoop(deskMqttPublish);
+  startDeskLedHoldLoop(deskMqttPublish);
+  startDeskSceneLoop(deskMqttPublish);
+  startDeskAudioLoop(deskMqttPublish);
+  startDeskMasterLoop(deskMqttPublish);
   setTimeout(() => {
     mqttMirrorState.acceptIngest = true;
     startDeskAstroLoop(deskMqttPublish);
-    startDeskCurtainLoop(deskMqttPublish);
-    startDeskDaliHoldLoop(deskMqttPublish);
-    startDeskLedHoldLoop(deskMqttPublish);
     startDeskFlRtLoop(deskMqttPublish);
     startDeskClimateLoop(deskMqttPublish);
     startDeskOccupancyLoop(deskMqttPublish);
-    startDeskSceneLoop(deskMqttPublish);
     startDeskCronLoop(deskMqttPublish);
-    startDeskAudioLoop(deskMqttPublish);
-    startDeskMasterLoop(deskMqttPublish);
     try {
       republishNamedDaliHa();
     } catch {

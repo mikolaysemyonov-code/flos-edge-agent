@@ -27,7 +27,7 @@ function add(set, topic) {
 
 function isWallKeyDevice(key) {
   const type = String(parseDeskDeviceKey(key)?.type || "");
-  return /^(mcm8|mcm16|mcm24|mdi|gpio|wd14|mio-gpio)$/i.test(type);
+  return /^(mcm8|mcm16|mcm24|mdi|gpio|wd14)$/i.test(type);
 }
 
 function wallKeyDeviceKeys(opts = {}) {
@@ -61,7 +61,7 @@ function wallKeyDeviceKeys(opts = {}) {
       } catch {
         continue;
       }
-      const re = /wb-(?:mcm8|mcm16|mcm24|mdi|gpio|wd14|mio-gpio)_[\w:]+/gi;
+      const re = /wb-(?:mcm8|mcm16|mcm24|mdi|gpio|wd14)_[\w:]+/gi;
       let m;
       while ((m = re.exec(t))) {
         if (isWallKeyDevice(m[0])) keys.add(m[0]);
@@ -152,10 +152,11 @@ export function listDeskMqttHotTopics(opts = {}) {
     if (cfg.vSw) add(set, "/devices/form_logic_os/controls/" + cfg.vSw);
     if (cfg.pDev && cfg.pSw) add(set, "/devices/" + cfg.pDev + "/controls/" + cfg.pSw);
   }
+  const envWall = String(process.env.FLOS_MQTT_WALL_KEYS ?? "1").trim();
   const wantWall =
     opts.includeWallKeys === true ||
     Array.isArray(opts.wallKeys) ||
-    String(process.env.FLOS_MQTT_WALL_KEYS || "").trim() === "1";
+    (opts.includeWallKeys !== false && envWall !== "0");
   if (wantWall) {
     for (const t of listDeskWallKeyWildcards(opts)) set.add(t);
   }
