@@ -15,10 +15,7 @@ import { listDeskSceneBindings } from "./runtime-desk-pour-scene-loop.mjs";
 import { listDeskAudioBindings } from "./runtime-desk-pour-audio-loop.mjs";
 import { listDeskMasterBindings } from "./runtime-desk-pour-master.mjs";
 
-export const MQTT_MIRROR_HOT_WILDCARDS = [
-  "/devices/form_logic_os/controls/#",
-  "devices/form_logic_os/controls/#",
-];
+export const MQTT_MIRROR_HOT_WILDCARDS = [];
 
 export const MQTT_MIRROR_ALL_TOPICS = ["/devices/#", "devices/#"];
 
@@ -104,6 +101,8 @@ export function listDeskMqttHotTopics(opts = {}) {
   for (const b of listDeskClimateBindings(sol)) {
     add(set, b.sensor);
     add(set, b.aux);
+    if (b.thCell) add(set, "/devices/form_logic_os/controls/" + b.thCell);
+    if (b.enCell) add(set, "/devices/form_logic_os/controls/" + b.enCell);
   }
   for (const b of listDeskDaliHoldBindings(sol)) {
     add(set, b.long);
@@ -143,10 +142,14 @@ export function listDeskMqttHotTopics(opts = {}) {
   for (const b of listDeskMasterBindings(sol)) add(set, b.topic);
   const map = flRtPhys(opts);
   for (const cfg of map.dimmers || []) {
+    if (cfg.vSw) add(set, "/devices/form_logic_os/controls/" + cfg.vSw);
+    if (cfg.vBri) add(set, "/devices/form_logic_os/controls/" + cfg.vBri);
+    if (cfg.vTemp) add(set, "/devices/form_logic_os/controls/" + cfg.vTemp);
     if (cfg.pDev && cfg.pSw) add(set, "/devices/" + cfg.pDev + "/controls/" + cfg.pSw);
     if (cfg.pDev && cfg.pBri) add(set, "/devices/" + cfg.pDev + "/controls/" + cfg.pBri);
   }
   for (const cfg of map.relays || []) {
+    if (cfg.vSw) add(set, "/devices/form_logic_os/controls/" + cfg.vSw);
     if (cfg.pDev && cfg.pSw) add(set, "/devices/" + cfg.pDev + "/controls/" + cfg.pSw);
   }
   const wantWall =

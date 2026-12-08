@@ -52,7 +52,7 @@ import {
 } from "./wb-rules-journal-incidents.mjs";
 
 /** Одна строка в heartbeat и snapshot — иначе UI врёт версией. */
-const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-435";
+const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-436";
 
 /** Prefer `FLOS_*` (FL OS); fall back to legacy `REACTOR_*` for existing deployments. */
 function env(primary, legacy) {
@@ -1732,6 +1732,7 @@ function ingestMqttMirrorMessage(topic, buf, packet) {
     }
     return;
   }
+  if (quiet) return;
   const ctlParts = normalized.split("/").filter(Boolean);
   const isCtl = ctlParts[0] === "devices" && ctlParts[2] === "controls" && ctlParts.length >= 4;
   if (isCtl) {
