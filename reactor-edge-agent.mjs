@@ -1749,32 +1749,29 @@ function ingestMqttMirrorMessage(topic, buf, packet) {
         }
         return;
       }
-      if (dev === "form_logic_os" || /^wb-(led|mr|mdm|mwac|dali)/i.test(dev) || /wanted_level/i.test(ctl)) {
-        handleDeskFlRtMqtt(normalized, payload);
-      }
-      if (dev === "form_logic_os") {
-        handleDeskMasterMqtt(normalized, payload);
-      } else if (/Input|IN\d|^EXT/i.test(ctl)) {
+      if (/Input|IN\d|^EXT/i.test(ctl)) {
         handleDeskDaliHoldMqtt(normalized, payload);
         handleDeskLedHoldMqtt(normalized, payload);
         noteDeskHits("scene", handleDeskSceneMqtt(normalized, payload));
         noteDeskHits("audio", handleDeskAudioMqtt(normalized, payload));
         noteDeskHits("master", handleDeskMasterMqtt(normalized, payload));
         noteDeskHits("curtain", handleDeskCurtainMqtt(normalized, payload));
+        return;
+      }
+      handleDeskFlRtMqtt(normalized, payload);
+      if (dev === "form_logic_os") {
+        handleDeskMasterMqtt(normalized, payload);
       } else if (/Curtain|Actuator/i.test(ctl)) {
         noteDeskHits("curtain", handleDeskCurtainMqtt(normalized, payload));
-      } else if (/Temperature|Humidity|CO2|Illuminance/i.test(ctl)) {
+      } else {
         noteDeskHits("climate", handleDeskClimateMqtt(normalized, payload));
+        noteDeskHits("scene", handleDeskSceneMqtt(normalized, payload));
+        noteDeskHits("audio", handleDeskAudioMqtt(normalized, payload));
+        noteDeskHits("master", handleDeskMasterMqtt(normalized, payload));
+        noteDeskHits("curtain", handleDeskCurtainMqtt(normalized, payload));
       }
     } catch {
       /* ignore */
-    }
-    if (
-      /Brightness|Temperature|Humidity|CO2|Illuminance|Current|Voltage|Power|Sound Level|Max Motion|^IN\d/i.test(
-        ctl,
-      )
-    ) {
-      return;
     }
   }
   const parts = normalized.split("/").filter(Boolean);
@@ -1834,9 +1831,7 @@ function ingestMqttMirrorMessage(topic, buf, packet) {
   else if (raw.startsWith("{") || raw.startsWith("[")) valueType = "json";
   else if (raw.length > 0) valueType = "text";
   const lastValue = mqttLeafValue(raw);
-  const prev = mqttMirrorState.entriesByPath.get(topicPath);
-  if (prev && prev.lastValue === lastValue) return;
-  if (!prev) mqttMirrorState.lastNewPathAtMs = Date.now();
+  if (!mqttMirrorState.entriesByPath.has(topicPath)) mqttMirrorState.lastNewPathAtMs = Date.now();
   mqttMirrorState.entriesByPath.set(topicPath, {
     id: `${deviceTopicKey}:${controlId}`,
     deviceTopicKey,

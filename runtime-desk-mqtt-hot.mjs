@@ -33,21 +33,6 @@ function isWallKeyDevice(key) {
   return /^(mcm8|mcm16|mcm24|mdi|gpio|wd14|mio-gpio)$/i.test(type);
 }
 
-/** Клавиши MCM. gpio/mio-gpio — PIR occupancy, не класть в controls/#. */
-function isPressPadDevice(key) {
-  const type = String(parseDeskDeviceKey(key)?.type || "");
-  return /^(mcm8|mcm16|mcm24|mdi|wd14)$/i.test(type);
-}
-
-function occupancyDeviceKeys(opts = {}) {
-  const out = new Set();
-  for (const b of listDeskOccupancyBindings(opts.solutions)) {
-    const m = String(b.sensor || "").match(/\/devices\/([^/]+)\//);
-    if (m) out.add(m[1]);
-  }
-  return out;
-}
-
 function wallKeyDeviceKeys(opts = {}) {
   const keys = new Set();
   if (Array.isArray(opts.wallKeys)) {
@@ -58,14 +43,14 @@ function wallKeyDeviceKeys(opts = {}) {
   }
   for (const sol of Array.isArray(opts.solutions) ? opts.solutions : []) {
     const k = String(sol?.trigger?.deviceTopicKey || "");
-    if (isPressPadDevice(k)) keys.add(k);
+    if (isWallKeyDevice(k)) keys.add(k);
   }
   try {
     const file = path.join(path.dirname(deskMarkingPath()), "desk-last-shelves.json");
     const json = JSON.parse(fs.readFileSync(file, "utf8"));
     for (const s of Array.isArray(json?.shelves) ? json.shelves : []) {
       const k = String(s?.deviceTopicKey || "");
-      if (isPressPadDevice(k)) keys.add(k);
+      if (isWallKeyDevice(k)) keys.add(k);
     }
   } catch {
     /* no snapshot */
@@ -79,17 +64,15 @@ function wallKeyDeviceKeys(opts = {}) {
       } catch {
         continue;
       }
-      const re = /wb-(?:mcm8|mcm16|mcm24|mdi|wd14)_[\w:]+/gi;
+      const re = /wb-(?:mcm8|mcm16|mcm24|mdi|gpio|wd14|mio-gpio)_[\w:]+/gi;
       let m;
       while ((m = re.exec(t))) {
-        if (isPressPadDevice(m[0])) keys.add(m[0]);
+        if (isWallKeyDevice(m[0])) keys.add(m[0]);
       }
     }
   } catch {
     /* no rules */
   }
-  const occ = occupancyDeviceKeys(opts);
-  for (const k of occ) keys.delete(k);
   return keys;
 }
 
@@ -161,9 +144,7 @@ export function listDeskMqttHotTopics(opts = {}) {
   const map = flRtPhys(opts);
   for (const cfg of map.dimmers || []) {
     if (cfg.pDev && cfg.pSw) add(set, "/devices/" + cfg.pDev + "/controls/" + cfg.pSw);
-    if (String(process.env.FLOS_MQTT_BRI || "").trim() === "1" && cfg.pDev && cfg.pBri && cfg.pBri !== cfg.pSw) {
-      add(set, "/devices/" + cfg.pDev + "/controls/" + cfg.pBri);
-    }
+    if (cfg.pDev && cfg.pBri) add(set, "/devices/" + cfg.pDev + "/controls/" + cfg.pBri);
   }
   for (const cfg of map.relays || []) {
     if (cfg.pDev && cfg.pSw) add(set, "/devices/" + cfg.pDev + "/controls/" + cfg.pSw);
