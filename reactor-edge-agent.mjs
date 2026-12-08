@@ -52,7 +52,7 @@ import {
 } from "./wb-rules-journal-incidents.mjs";
 
 /** Одна строка в heartbeat и snapshot — иначе UI врёт версией. */
-const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-438";
+const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-439";
 
 /** Prefer `FLOS_*` (FL OS); fall back to legacy `REACTOR_*` for existing deployments. */
 function env(primary, legacy) {
@@ -373,12 +373,13 @@ async function postJson(path, payload, traceId = undefined) {
     const body = await response.json().catch(() => null);
     if (response.status === 402) {
       if (Date.now() >= cloudPaywallUntil) {
-        console.warn("[flos-edge-agent] cloud 402 — local desk only, cloud poll paused 30min");
+        console.warn("[flos-edge-agent] cloud 402 — local desk only, cloud poll paused 6h");
       }
-      cloudPaywallUntil = Date.now() + 30 * 60 * 1000;
+      cloudPaywallUntil = Date.now() + 6 * 60 * 60 * 1000;
     }
     return { ok: response.ok, status: response.status, body, transient: false, traceId: effectiveTraceId };
   } catch (error) {
+    cloudPaywallUntil = Math.max(cloudPaywallUntil, Date.now() + 15 * 60 * 1000);
     console.warn(`[flos-edge-agent] Network transient error, retrying... traceId=${effectiveTraceId}`);
     return { ok: false, status: 0, body: null, transient: true, error, traceId: effectiveTraceId };
   } finally {

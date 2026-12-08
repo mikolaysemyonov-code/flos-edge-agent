@@ -77,7 +77,6 @@ export function listDeskWallKeyWildcards(opts = {}) {
   const out = [];
   for (const key of wallKeyDeviceKeys(opts)) {
     out.push("/devices/" + key + "/controls/#");
-    out.push("devices/" + key + "/controls/#");
   }
   return out;
 }
@@ -152,15 +151,14 @@ export function listDeskMqttHotTopics(opts = {}) {
     if (cfg.vSw) add(set, "/devices/form_logic_os/controls/" + cfg.vSw);
     if (cfg.pDev && cfg.pSw) add(set, "/devices/" + cfg.pDev + "/controls/" + cfg.pSw);
   }
-  const envWall = String(process.env.FLOS_MQTT_WALL_KEYS ?? "1").trim();
   const wantWall =
     opts.includeWallKeys === true ||
     Array.isArray(opts.wallKeys) ||
-    (opts.includeWallKeys !== false && envWall !== "0");
+    String(process.env.FLOS_MQTT_WALL_KEYS || "").trim() === "1";
   if (wantWall) {
     for (const t of listDeskWallKeyWildcards(opts)) set.add(t);
   }
-  return [...set].slice(0, 400);
+  return [...set].slice(0, 220);
 }
 
 export function mqttMirrorBusTopics(opts = {}) {
