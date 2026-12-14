@@ -8,6 +8,7 @@ import { DESK_SCENE_IDS } from "./runtime-desk-pour-scenes.mjs";
 import { DESK_OCCUPANCY_IDS } from "./runtime-desk-pour-occupancy.mjs";
 import { DESK_AUDIO_IDS } from "./runtime-desk-pour-audio.mjs";
 import { DESK_MASTER_IDS } from "./runtime-desk-pour-master.mjs";
+import { isOrphanSerialDeviceKey, loadSerialDeviceKeySet } from "./runtime-desk-serial-devices.mjs";
 export const DESK_WB_RULES_POUR_IDS = new Set(["light_button_toggle", "socket_button_toggle"]);
 
 export const DESK_AGENT_STUB_POUR_IDS = new Set([
@@ -24,9 +25,16 @@ export const DESK_AGENT_STUB_POUR_IDS = new Set([
 
 export function lintDeskPourSolutions(sols) {
   const errors = [];
+  const serialKeys = loadSerialDeviceKeySet();
   for (const sol of sols || []) {
     const sid = String(sol?.solutionId || "").trim();
     if (!sid) continue;
+    for (const t of sol?.targets || []) {
+      const key = String(t?.deviceTopicKey || "").trim();
+      if (isOrphanSerialDeviceKey(key, serialKeys)) {
+        errors.push("нагрузка без serial: " + key + " (" + sid + ")");
+      }
+    }
     if (DESK_WB_RULES_POUR_IDS.has(sid) || DESK_AGENT_STUB_POUR_IDS.has(sid)) continue;
     errors.push("не в белом списке: " + sid);
   }

@@ -8,7 +8,6 @@ import mqtt from "mqtt";
 import { applyMarksToShelves, deskMarkingPath, readDeskMarking } from "./runtime-desk-marking.mjs";
 import { daliMqttFromChannel, parseDaliChannelId } from "./runtime-desk-dali.mjs";
 import { noteFlRtPhysHold } from "./runtime-desk-pour-flrt.mjs";
-import { publishLoadLevel } from "./runtime-desk-pour-virt-mqtt.mjs";
 import { daliGroupLevelCommands, daliGroupTempCommands, daliSendCommands, resolveDaliBusId } from "./runtime-desk-dali-rpc.mjs";
 import {
   buildHaRawDiscovery,
@@ -17,6 +16,8 @@ import {
   haDaliGroupTarget,
   haDaliCommandFromPayload,
   haDaliEchoIgnored,
+  haDaliGroupLevelJunk,
+  haDaliRestorePct,
   haDaliWantedCommand,
   haDaliHaTitle,
   haDaliUniqueId,
@@ -46,6 +47,7 @@ import {
 import { expectedDeskOutputIds } from "./runtime-desk-shelves.mjs";
 import { deskHaLights, deskHaPouredLoads } from "./runtime-desk-ha-lights.mjs";
 import { listDeskSolutions } from "./runtime-desk-solutions.mjs";
+import { isOrphanSerialDeviceKey, loadSerialDeviceKeySet } from "./runtime-desk-serial-devices.mjs";
 import { buildHaClimateDiscovery } from "./runtime-desk-pour-thermostat.mjs";
 import { DESK_CLIMATE_IDS } from "./runtime-desk-pour-climate.mjs";
 import { liveDeskDeviceKey } from "./runtime-desk-rules-marks.mjs";
@@ -352,6 +354,7 @@ function publishNativeDaliWanted(gateway, channelId, n) {
 
 function rememberHaDaliPct(gateway, channelId, pct) {
   const n = Number(pct);
+  if (haDaliGroupLevelJunk(n) && n > 0) return;
   if (Number.isFinite(n) && n > 0) state.lastDaliBri.set(daliBriKey(gateway, channelId), n);
   const topics = haDaliTopics(gateway, channelId);
   const on = n > 0 ? "ON" : "OFF";
@@ -389,12 +392,7 @@ function queueHaDaliDrive(gateway, channelId, pct, opts = {}) {
   rememberHaDaliPct(gateway, channelId, n);
   if (opts.writeMqtt !== false) {
     const mqttId = daliMqttFromChannel(gateway, channelId);
-    if (mqttId) {
-      noteFlRtPhysHold(mqttId, "wanted_level", n, 12000);
-      publishLoadLevel(`${mqttId}/wanted_level`, n, (topic, payload) => {
-        pubBus(topic, payload, false);
-      });
-    }
+    if (mqttId) noteFlRtPhysHold(mqttId, "wanted_level", n, 12000);
     const w = haDaliWantedCommand(gateway, channelId, n);
     if (w) pubBus(w.topic, w.payload, false);
   }
@@ -436,7 +434,7 @@ function runHaDaliJsonCommand(gateway, channelId, cmd, opts) {
   if (cmd.pct != null) queueHaDaliDrive(gateway, channelId, cmd.pct, opts);
   else if (cmd.restore) {
     const last = Number(state.lastDaliBri.get(daliBriKey(gateway, channelId)));
-    queueHaDaliDrive(gateway, channelId, last > 0 ? last : 40, opts);
+    queueHaDaliDrive(gateway, channelId, haDaliRestorePct(last), opts);
   }
   if (cmd.mired != null && cmd.pct !== 0) queueHaDaliTemp(gateway, channelId, cmd.mired);
 }
@@ -462,7 +460,7 @@ function applyHaDaliCommand(parsed, payload, opts = {}) {
   let pct = cmd.pct;
   if (pct == null && cmd.restore) {
     const last = Number(state.lastDaliBri.get(daliBriKey(t.gateway, t.channelId)));
-    pct = last > 0 ? last : 40;
+    pct = haDaliRestorePct(last);
   }
   const key = daliBriKey(t.gateway, t.channelId);
   const fromHa = opts.writeMqtt === true;
@@ -484,7 +482,7 @@ export function onDeskHaDaliCommand(topic, buf, packet) {
   const parsed = parseHaDaliCommand(topic);
   if (!parsed) return false;
   const raw = buf ? buf.toString("utf8") : "";
-  if (packet && packet.retain === true && !raw.trim()) return true;
+  if (packet && packet.retain === true) return true;
   const cmd = haDaliCommandFromPayload(raw);
   console.log("[desk-ha] dali set", parsed.gateway, parsed.channelId, raw.slice(0, 80));
   runHaDaliJsonCommand(parsed.gateway, parsed.channelId, cmd, { writeMqtt: true, rpc: true });
@@ -770,8 +768,10 @@ function climateCoilKeys() {
 function allLoadRows() {
   const driveKeys = refreshDriveKeys();
   const climateCoils = climateCoilKeys();
+  const serialKeys = loadSerialDeviceKeySet();
   const byId = new Map();
   const add = (deviceTopicKey, controlId, title) => {
+    if (isOrphanSerialDeviceKey(deviceTopicKey, serialKeys)) return;
     if (climateCoils.has(String(deviceTopicKey || "") + "\0" + String(controlId || ""))) return;
     if (haDaliGroupTarget(deviceTopicKey, controlId) && !haDaliHaTitle(title)) return;
     if (haRawIsSlavedRelay(controlId, driveKeys.has(deviceTopicKey), deviceTopicKey)) return;
@@ -981,11 +981,14 @@ export function onDeskHaBusTraffic(topic, buf) {
       const n = Number(text);
       const key = daliBriKey(dali.gateway, dali.channelId);
       const want = Number(state.daliWanted.get(key));
-      if (Number.isFinite(want) && ((want > 0 && n === 0) || (want === 0 && n > 0))) {
+      if (Number.isFinite(want) && want > 0 && (n === 0 || haDaliGroupLevelJunk(n))) {
         publishHaDaliState(dali.gateway, dali.channelId, want);
-        if (want === 0) publishNativeDaliWanted(dali.gateway, dali.channelId, 0);
+      } else if (Number.isFinite(want) && want === 0 && n > 0) {
+        publishHaDaliState(dali.gateway, dali.channelId, 0);
+        publishNativeDaliWanted(dali.gateway, dali.channelId, 0);
       } else if (
         Number.isFinite(n) &&
+        !haDaliGroupLevelJunk(n) &&
         !haDaliEchoIgnored(state.daliHold.get(key), n)
       ) {
         rememberHaDaliPct(dali.gateway, dali.channelId, n);
@@ -1082,7 +1085,6 @@ function pulseNamedDaliState() {
     const want = Number(state.daliWanted.get(daliBriKey(e.gateway, e.channelId)));
     if (Number.isFinite(want)) {
       publishHaDaliState(e.gateway, e.channelId, want);
-      publishNativeDaliWanted(e.gateway, e.channelId, want);
       continue;
     }
     const st = haDaliTopics(e.gateway, e.channelId).state;

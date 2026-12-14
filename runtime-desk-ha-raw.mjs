@@ -257,6 +257,19 @@ export function haDaliEchoIgnored(hold, echoPct, now = Date.now()) {
   return Number(echoPct) !== Number(hold.pct);
 }
 
+/** ON без яркости: actual группы 0…4% — мусор, не last. */
+export function haDaliRestorePct(last) {
+  const n = Number(last);
+  if (Number.isFinite(n) && n > 15) return Math.min(100, Math.round(n));
+  return 40;
+}
+
+/** Actual/wanted группы 0 или единицы процентов — не состояние выкл. */
+export function haDaliGroupLevelJunk(n) {
+  const v = Number(n);
+  return Number.isFinite(v) && v >= 0 && v < 10;
+}
+
 /** Команда на шину как со стола: wanted_level 0…100, не только DALI-RPC. */
 export function haDaliWantedCommand(gateway, channelId, pct) {
   const mqttId = daliMqttFromChannel(gateway, channelId);

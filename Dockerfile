@@ -25,6 +25,7 @@ COPY runtime-desk-pour.mjs /app/runtime-desk-pour.mjs
 COPY runtime-desk-pour-core.mjs /app/runtime-desk-pour-core.mjs
 COPY runtime-desk-ha-lights.mjs /app/runtime-desk-ha-lights.mjs
 COPY runtime-desk-ha-raw.mjs /app/runtime-desk-ha-raw.mjs
+COPY runtime-desk-serial-devices.mjs /app/runtime-desk-serial-devices.mjs
 COPY runtime-desk-ha-bridge.mjs /app/runtime-desk-ha-bridge.mjs
 COPY runtime-desk-ha-dashboard.mjs /app/runtime-desk-ha-dashboard.mjs
 COPY runtime-desk-mark-sheet.mjs /app/runtime-desk-mark-sheet.mjs

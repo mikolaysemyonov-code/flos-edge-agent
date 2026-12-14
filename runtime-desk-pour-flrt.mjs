@@ -127,9 +127,10 @@ function cmdDimmer(cfg, fromBri, pub) {
     writeVirt(cfg.vSw, "1", pub);
   }
   if (wantOn && bri <= 0) {
+    if (/_group_\d+$/i.test(String(cfg.pDev || ""))) return;
     const phys = num(cache.get(ctl(cfg.pDev, cfg.pBri)), 0);
     const last = num(lastBri.get(cfg.vSw), 0);
-    bri = last > 0 ? last : phys > 0 ? phys : 40;
+    bri = last > 15 ? last : phys > 15 ? phys : 40;
     writeVirt(cfg.vBri, String(bri), pub);
   } else if (wantOn && bri > 0) lastBri.set(cfg.vSw, bri);
   const wantBr = wantOn ? bri : 0;
@@ -146,6 +147,7 @@ function cmdDimmer(cfg, fromBri, pub) {
 
 function mirDimmer(cfg, pub) {
   const brNow = num(cache.get(ctl(cfg.pDev, cfg.pBri)), 0);
+  if (/_group_\d+$/i.test(String(cfg.pDev || "")) && brNow <= 0) return;
   const hold = physHold.get(ctl(cfg.pDev, cfg.pBri));
   if (hold && Date.now() < hold.until && brNow !== hold.pct) return;
   const physOn = brNow > 0;

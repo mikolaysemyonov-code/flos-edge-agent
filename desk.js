@@ -8001,13 +8001,17 @@
     async function scanDaliBusNow(bus) {
       const log = $("daliScanLog");
       const gw = $("daliGateway") && $("daliGateway").value;
+      if (!window.confirm("Скан DALI запишет все короткие адреса в постоянный опрос. На жилом доме это поднимает нагрузку и может погасить свет. Продолжить только на пустой или новой шине?")) {
+        if (log) log.textContent = "Скан отменён";
+        return;
+      }
       if (log) log.textContent = "Ищу светильники на шине " + bus + "…";
       document.querySelectorAll("[data-dali-scan]").forEach((b) => { b.disabled = true; });
       try {
         const r = await fetch("/runtime/desk-dali-scan", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ bus: Number(bus), gateway: gw || undefined }),
+          body: JSON.stringify({ bus: Number(bus), gateway: gw || undefined, confirm: true }),
         });
         const j = await r.json();
         if (!j.ok) {

@@ -23,6 +23,7 @@ runtime-desk-pour.mjs
 runtime-desk-pour-core.mjs
 runtime-desk-ha-lights.mjs
 runtime-desk-ha-raw.mjs
+runtime-desk-serial-devices.mjs
 runtime-desk-ha-bridge.mjs
 runtime-desk-ha-dashboard.mjs
 runtime-desk-mark-sheet.mjs

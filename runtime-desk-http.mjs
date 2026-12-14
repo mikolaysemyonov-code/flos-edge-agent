@@ -1247,6 +1247,14 @@ export async function handleRuntimeDeskDaliScan(req, res) {
     jsonEnd(res, 400, { ok: false, error: "need_bus" });
     return;
   }
+  if (body.confirm !== true) {
+    jsonEnd(res, 409, {
+      ok: false,
+      error: "need_confirm",
+      detail: "Скан DALI забивает опрос и может погасить свет. Только пустая/новая шина, confirm:true.",
+    });
+    return;
+  }
   let gateway = String(body.gateway || "").trim();
   const listed = await listDaliGateways();
   if (!gateway) gateway = String(listed.gateways?.[0]?.id || "").trim();
