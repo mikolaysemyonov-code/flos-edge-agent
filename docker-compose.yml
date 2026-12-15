@@ -25,6 +25,7 @@ services:
       - ${FLOS_EDGE_DATA_DIR:-/mnt/data/flos-edge}/state:/var/lib/reactor-edge
       - /etc/wb-rules:/etc/wb-rules
       - /etc/formlogic:/etc/formlogic
+      - /etc/wb-mqtt-serial.conf:/etc/wb-mqtt-serial.conf:ro
       - /run/systemd/system:/run/systemd/system:ro
       - /var/run/dbus/system_bus_socket:/var/run/dbus/system_bus_socket
     environment:

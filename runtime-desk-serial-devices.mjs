@@ -66,14 +66,23 @@ export function listSerialDeviceKeysFromConf(src) {
 }
 
 export function loadSerialDeviceKeySet(confPath) {
-  const path =
-    String(confPath || "").trim() ||
-    String(process.env.FLOS_WB_SERIAL_CONF || "/mnt/data/etc/wb-mqtt-serial.conf").trim();
-  try {
-    return new Set(listSerialDeviceKeysFromConf(fs.readFileSync(path, "utf8")));
-  } catch {
-    return null;
+  const extra = String(confPath || process.env.FLOS_WB_SERIAL_CONF || "").trim();
+  const paths = [
+    extra,
+    "/etc/wb-mqtt-serial.conf",
+    "/mnt/data/etc/wb-mqtt-serial.conf",
+    "/proc/1/root/etc/wb-mqtt-serial.conf",
+    "/proc/1/root/mnt/data/etc/wb-mqtt-serial.conf",
+  ].filter(Boolean);
+  for (const p of paths) {
+    try {
+      const src = fs.readFileSync(p, "utf8");
+      if (src.trim()) return new Set(listSerialDeviceKeysFromConf(src));
+    } catch {
+      /* next path */
+    }
   }
+  return null;
 }
 
 /** RS/модульные ключи, которые без строки в serial conf — призрак. DALI virt/group не трогаем. */
