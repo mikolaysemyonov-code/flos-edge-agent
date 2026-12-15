@@ -1,6 +1,8 @@
 /**
  * Движение / геркон / ночной путь. Таймер offDelay в агенте, не setTimeout в rules.
  */
+import fs from "node:fs";
+import path from "node:path";
 import { physPath } from "./runtime-desk-pour-core.mjs";
 import { readDeskDocument } from "./runtime-desk-marking.mjs";
 import { publishLoadLevel } from "./runtime-desk-pour-virt-mqtt.mjs";
@@ -80,10 +82,49 @@ export function listDeskOccupancyBindings(solutions) {
       offDelayMs: Math.max(0, Math.floor(Number.isFinite(off) ? off : d.offDelay)) * 1000,
     });
   }
+  if (!out.length) {
+    for (const row of occupancyFromUserJs()) out.push(row);
+  }
   if (solutions == null) {
     bindCache = out;
     bindCacheAt = Date.now();
     sensorSet = new Set(out.map((b) => b.sensor));
+  }
+  return out;
+}
+
+function occupancyFromUserJs() {
+  const dir = (process.env.FLOS_WB_RULES_DEPLOY_DIR || "/etc/wb-rules").trim();
+  let t = "";
+  try {
+    t = fs.readFileSync(path.join(dir, "40_rules_user.js"), "utf8");
+  } catch {
+    return [];
+  }
+  const out = [];
+  const block =
+    /desk_sol_owner:(\S+)[\s\S]*?присутствие в агенте[\s\S]*?\/\/ (\S+) level (\d+) offDelay (\d+)([\s\S]*?)desk_sol_end:\1/g;
+  let m;
+  while ((m = block.exec(t))) {
+    const sensor = mqttCtl(m[2]);
+    const loads = [];
+    const loadRe = /\/\/ load (\S+(?: \S+)*)/g;
+    let lm;
+    const chunk = m[5] || "";
+    while ((lm = loadRe.exec(chunk))) loads.push(lm[1].trim());
+    if (!sensor || !loads.length) continue;
+    const off = Number(m[4]);
+    out.push({
+      id: String(m[1]),
+      sid: "light_reed_on",
+      sensor,
+      loads,
+      level: Number(m[3]) || 100,
+      nightLevel: 20,
+      dayFrom: 9,
+      nightFrom: 21,
+      offDelayMs: Math.max(0, Math.floor(Number.isFinite(off) ? off : 0)) * 1000,
+    });
   }
   return out;
 }

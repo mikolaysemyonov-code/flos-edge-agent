@@ -80,6 +80,7 @@ const RULE_SUFFIXES = [
   "_cron",
   "_astro",
   "_clim",
+  "_reed",
   "_curt",
   "_set",
   "_sec",

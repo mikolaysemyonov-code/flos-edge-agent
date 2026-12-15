@@ -52,7 +52,7 @@ import {
 } from "./wb-rules-journal-incidents.mjs";
 
 /** Одна строка в heartbeat и snapshot — иначе UI врёт версией. */
-const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-443";
+const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-444";
 
 /** Prefer `FLOS_*` (FL OS); fall back to legacy `REACTOR_*` for existing deployments. */
 function env(primary, legacy) {
@@ -1744,13 +1744,13 @@ function ingestMqttMirrorMessage(topic, buf, packet) {
         onDeskHaBusTraffic(normalized, buf);
       }
       const occTopic = "/devices/" + dev + "/controls/" + ctl;
-      if (isDeskOccupancySensorTopic(occTopic)) {
+      if (isDeskOccupancySensorTopic(occTopic) || /Input|IN\d|^EXT/i.test(ctl)) {
         // FLOS_MQTT_OCCUPANCY default on; 0 = opt-out (1 ГБ)
         if (deskOccupancyMqttEnabled()) {
           noteDeskHits("occupancy", handleDeskOccupancyMqtt(occTopic, payload));
         }
-        return;
       }
+      if (isDeskOccupancySensorTopic(occTopic)) return;
       if (/Input|IN\d|^EXT/i.test(ctl)) {
         handleDeskDaliHoldMqtt(normalized, payload);
         handleDeskLedHoldMqtt(normalized, payload);
@@ -1760,8 +1760,11 @@ function ingestMqttMirrorMessage(topic, buf, packet) {
         noteDeskHits("curtain", handleDeskCurtainMqtt(normalized, payload));
         return;
       }
-      if (quiet) return;
       handleDeskFlRtMqtt(normalized, payload);
+      if (/Temperature|Humidity|CO2|VOC|Illuminance|Current Temperature/i.test(ctl)) {
+        noteDeskHits("climate", handleDeskClimateMqtt(normalized, payload));
+      }
+      if (quiet) return;
       if (dev === "form_logic_os") {
         handleDeskMasterMqtt(normalized, payload);
       } else if (/Curtain|Actuator/i.test(ctl)) {

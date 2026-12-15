@@ -3,7 +3,7 @@
  * DALI-группы: удержание шагает virt _bri/_temp → wrap /flos (не LED Auto-Change).
  */
 import { cellId, physPath, virtCell } from "./runtime-desk-pour-core.mjs";
-import { deskButtonCounter } from "./runtime-desk-marking.mjs";
+import { deskButtonCounter, deskEmitRule } from "./runtime-desk-marking.mjs";
 import { liveDeskDeviceKey } from "./runtime-desk-rules-marks.mjs";
 import { parseDaliMqttId } from "./runtime-desk-dali.mjs";
 
@@ -116,6 +116,38 @@ function emitDaliRangeHold(sol, suffix, field, spec) {
   );
 }
 
+function emitReedFollow(sol) {
+  const when = pathOf(sol.trigger);
+  const loads = (sol.targets || []).map(pathOf).filter(Boolean);
+  if (!when || !loads.length) return "";
+  const p = sol.params || {};
+  const dayL = Math.max(0, Math.min(100, num(p, "level", 100)));
+  const nightL = Math.max(0, Math.min(100, num(p, "nightLevel", 20)));
+  const dayFrom = Math.max(0, Math.min(23, Math.floor(num(p, "dayFrom", 9))));
+  const nightFrom = Math.max(0, Math.min(23, Math.floor(num(p, "nightFrom", 21))));
+  const lines = [
+    "      var on = wbIsOn(newValue);",
+    "      var hh = (new Date()).getHours();",
+    "      var pct = 0;",
+    "      if (on) pct = (hh >= " + nightFrom + " || hh < " + dayFrom + ") ? " + nightL + " : " + dayL + ";",
+  ];
+  for (const load of loads) {
+    if (isLedChannelPath(load)) {
+      const slash = load.indexOf("/");
+      const cell = cellId(load.slice(0, slash), load.slice(slash + 1));
+      lines.push("      if (pct <= 0) { " + virtSet(cell, "false") + " }");
+      lines.push("      else { " + virtSet(cell + "_bri", "pct") + " " + virtSet(cell, "true") + " }");
+    } else {
+      lines.push(...wbActuatorSetLines(load, 100, sol.id).map((s) => "      if (pct > 0) { " + s + " }"));
+      lines.push(...wbActuatorSetLines(load, 0, sol.id).map((s) => "      if (pct <= 0) { " + s + " }"));
+    }
+  }
+  return deskEmitRule("desk_sol_" + String(sol.id || "reed") + "_reed", when, lines.join("\n"), {
+    pressEdge: false,
+    bootSkip: 1,
+  });
+}
+
 function emitOnWhenActive(sol, defaults) {
   const when = pathOf(sol.trigger);
   const loads = (sol.targets || []).map(pathOf).filter(Boolean);
@@ -164,7 +196,7 @@ export function emitDeskLight(sol) {
   }
   if (sid === "light_dim_hold_mcm") return emitDimHold(sol);
   if (sid === "light_night_path") return emitOnWhenActive(sol, { level: 15, offDelay: 45 });
-  if (sid === "light_reed_on") return emitOnWhenActive(sol, { level: 100, offDelay: 0 });
+  if (sid === "light_reed_on") return emitReedFollow(sol);
   if (sid === "stair_light_motion") return emitOnWhenActive(sol, { level: 100, offDelay: 60 });
   return emitOnWhenActive(sol, { level: 100, offDelay: 0 });
 }

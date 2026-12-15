@@ -62,13 +62,18 @@ export function publishLoadLevel(path, pct, pub) {
   const p = String(path || "");
   if (/\/Channel \d+$/i.test(p)) {
     const cell = virtCell(p);
-    if (!cell) return;
+    const bri = p.replace(/(Channel \d+)$/i, "$1 Brightness");
     if (n <= 0) {
-      send(flosOn(cell), "0");
+      if (cell) send(flosOn(cell), "0");
+      send(pathToOn(p), "0");
       return;
     }
-    send(flosOn(cell + "_bri"), String(n));
-    send(flosOn(cell), "1");
+    if (cell) {
+      send(flosOn(cell + "_bri"), String(n));
+      send(flosOn(cell), "1");
+    }
+    send(pathToOn(bri), String(n));
+    send(pathToOn(p), "1");
     return;
   }
   const mqtt = p.replace(/\/wanted_level$/i, "");
