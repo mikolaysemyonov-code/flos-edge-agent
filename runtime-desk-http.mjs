@@ -36,7 +36,7 @@ import {
   readPouredChannelMarks,
   readPouredDeskSnapshot,
 } from "./runtime-desk-rules-marks.mjs";
-import { applyDeskScanShelves, deskScanGap, formatDeskShelfLabel, groupDeskShelves, padDeskGpioInputs } from "./runtime-desk-shelves.mjs";
+import { applyDeskScanShelves, deskScanGap, formatDeskShelfLabel, groupDeskShelves, padDeskGpioInputs, pruneOrphanSerialShelves } from "./runtime-desk-shelves.mjs";
 import { deskHaLights } from "./runtime-desk-ha-lights.mjs";
 import {
   deskHaStatus,
@@ -216,7 +216,7 @@ export function readLastDeskShelves() {
   const json = readLastDeskShelvesFile();
   if (!json) return { ok: true, cached: true, shelves: [], scan: null };
   if (json.unreadable) return { ok: false, error: "cache_unreadable", cached: true, shelves: [], scan: null };
-  const shelves = padDeskGpioInputs(Array.isArray(json?.shelves) ? json.shelves : []);
+  const shelves = pruneOrphanSerialShelves(padDeskGpioInputs(Array.isArray(json?.shelves) ? json.shelves : []));
   return {
     ok: true,
     cached: true,

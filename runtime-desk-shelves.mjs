@@ -3,6 +3,7 @@
  */
 import { isMarkShieldDiscoverableDeviceKey } from "./lib/mark-shield-discoverable-device.mjs";
 import { isDaliChannelId, isDaliLevelControl, isDaliTempControl, parseDaliMqttId } from "./runtime-desk-dali.mjs";
+import { isOrphanSerialDeviceKey, loadSerialDeviceKeySet } from "./runtime-desk-serial-devices.mjs";
 
 const SKU = {
   mr6cu: "WB-MR6CU",
@@ -395,6 +396,16 @@ export function unionDeskShelves(prev, next) {
       by.set(n.deviceTopicKey, n);
       continue;
     }
+    const led = /^(wb-(?:led|ampled))/i.test(String(n.deviceTopicKey || ""));
+    if (led && Array.isArray(n.channels) && n.channels.length) {
+      by.set(n.deviceTopicKey, {
+        ...old,
+        ...n,
+        channels: n.channels.map((c) => ({ ...c })),
+        channelCount: n.channels.length,
+      });
+      continue;
+    }
     const channels = old.channels.slice();
     const idx = new Map(channels.map((c, i) => [c.controlId, i]));
     for (const c of Array.isArray(n.channels) ? n.channels : []) {
@@ -465,9 +476,19 @@ export function rememberDeskShelves(prev, next) {
 /**
  * Скан только дополняет стол. Тонкий MQTT-снимок больше не выкидывает модули.
  */
+/** LED/реле, которых нет в serial.conf — призрак снимка, не шина. */
+export function pruneOrphanSerialShelves(shelves, allow) {
+  const set = allow === undefined ? loadSerialDeviceKeySet() : allow;
+  if (!set || !(set instanceof Set) || !set.size) return Array.isArray(shelves) ? shelves : [];
+  return (Array.isArray(shelves) ? shelves : []).filter((s) => !isOrphanSerialDeviceKey(s?.deviceTopicKey, set));
+}
+
 export function applyDeskScanShelves(prev, next, opts = {}) {
-  if (opts?.partial === true) return padDeskGpioInputs(unionDeskShelves(patchDeskShelfValues(prev, next), next));
-  return padDeskGpioInputs(unionDeskShelves(prev, next));
+  const merged =
+    opts?.partial === true
+      ? unionDeskShelves(patchDeskShelfValues(prev, next), next)
+      : unionDeskShelves(prev, next);
+  return pruneOrphanSerialShelves(padDeskGpioInputs(merged), opts?.serialKeys);
 }
 
 /** Живой опрос входов обновляет значения. Новых модулей из старого снимка не добавляет. */

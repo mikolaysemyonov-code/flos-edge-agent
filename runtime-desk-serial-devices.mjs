@@ -81,9 +81,9 @@ export function isOrphanSerialDeviceKey(deviceTopicKey, allow) {
   if (!allow || !(allow instanceof Set)) return false;
   const key = String(deviceTopicKey || "").trim().toLowerCase();
   if (!key) return false;
-  if (!/^wb-(mr6cu|mr6c|mr3|mrwm2|mcm8|mcm16|mcm24|led|dali|mdali|mdali-3)_/.test(key)) {
-    return false;
-  }
   if (/_bus_\d+_group_\d+$/i.test(key) || /_bus_\d+$/i.test(key)) return false;
-  return !allow.has(key);
+  const m = /^(wb-(?:mr6cu|mr6c|mr3|mrwm2|mcm8|mcm16|mcm24|led|ampled|dali|mdali|mdali-3))_(\d+)/i.exec(key);
+  if (!m) return false;
+  const base = m[1] + "_" + Number(m[2]);
+  return !allow.has(base) && !allow.has(key);
 }
