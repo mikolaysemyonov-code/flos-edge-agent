@@ -212,6 +212,26 @@ export function completeDeskModuleChannels(shelves) {
   });
 }
 
+/** WB8 WD14: снимок часто держит только A1–A4, без EXT1_IN1…16. */
+export function padDeskGpioInputs(shelves) {
+  return (Array.isArray(shelves) ? shelves : []).map((shelf) => {
+    if (!/^wb-gpio$/i.test(String(shelf?.deviceTopicKey || ""))) return shelf;
+    const channels = Array.isArray(shelf.channels) ? shelf.channels.slice() : [];
+    const have = new Set(channels.map((ch) => String(ch?.controlId || "")));
+    let added = false;
+    const ids = [];
+    for (let i = 1; i <= 4; i += 1) ids.push(`A${i}_IN`);
+    for (let i = 1; i <= 16; i += 1) ids.push(`EXT1_IN${i}`);
+    for (const controlId of ids) {
+      if (have.has(controlId)) continue;
+      channels.push({ controlId, silent: true });
+      added = true;
+    }
+    if (!added) return shelf;
+    return { ...shelf, channelCount: channels.length, channels };
+  });
+}
+
 function familyRank(type) {
   if (isRelayFamily(type)) return 10;
   if (/led|ampled|mdm|mao/i.test(type)) return 20;
@@ -446,8 +466,8 @@ export function rememberDeskShelves(prev, next) {
  * Скан только дополняет стол. Тонкий MQTT-снимок больше не выкидывает модули.
  */
 export function applyDeskScanShelves(prev, next, opts = {}) {
-  if (opts?.partial === true) return unionDeskShelves(patchDeskShelfValues(prev, next), next);
-  return unionDeskShelves(prev, next);
+  if (opts?.partial === true) return padDeskGpioInputs(unionDeskShelves(patchDeskShelfValues(prev, next), next));
+  return padDeskGpioInputs(unionDeskShelves(prev, next));
 }
 
 /** Живой опрос входов обновляет значения. Новых модулей из старого снимка не добавляет. */

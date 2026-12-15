@@ -7893,8 +7893,26 @@
       }
       if (modFamily === "curtains") paintCurtainTabs(body);
     }
+    function padGpioWd14(rows) {
+      return (rows || []).map((s) => {
+        if (!/^wb-gpio$/i.test(String(s && s.deviceTopicKey || ""))) return s;
+        const channels = (s.channels || []).slice();
+        const have = new Set(channels.map((c) => String(c && c.controlId || "")));
+        let added = false;
+        for (let i = 1; i <= 4; i += 1) {
+          const id = "A" + i + "_IN";
+          if (!have.has(id)) { channels.push({ controlId: id, silent: true }); added = true; }
+        }
+        for (let i = 1; i <= 16; i += 1) {
+          const id = "EXT1_IN" + i;
+          if (!have.has(id)) { channels.push({ controlId: id, silent: true }); added = true; }
+        }
+        if (!added) return s;
+        return Object.assign({}, s, { channels: channels, channelCount: channels.length });
+      });
+    }
     function renderShelves(rows) {
-      lastShelvesRows = rows || [];
+      lastShelvesRows = padGpioWd14(rows || []);
       renderMark();
     }
     function paintDaliBridge(j) {

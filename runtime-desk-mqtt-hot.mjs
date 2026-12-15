@@ -93,6 +93,8 @@ function flRtPhys(opts) {
 
 export function listDeskMqttHotTopics(opts = {}) {
   const set = new Set(MQTT_MIRROR_HOT_WILDCARDS);
+  // Один контроллер, WD14 EXT1_IN — иначе геркон в карточке не виден без WALL_KEYS.
+  set.add("/devices/wb-gpio/controls/#");
   const sol = opts.solutions;
   if (String(process.env.FLOS_MQTT_OCCUPANCY || "").trim() === "1") {
     for (const b of listDeskOccupancyBindings(sol)) add(set, b.sensor);
