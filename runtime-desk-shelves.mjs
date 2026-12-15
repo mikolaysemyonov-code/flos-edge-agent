@@ -201,7 +201,7 @@ export function completeDeskModuleChannels(shelves) {
     if (!expect.length) return shelf;
     const channels = Array.isArray(shelf.channels) ? shelf.channels.slice() : [];
     const have = new Set(channels.map((ch) => String(ch?.controlId || "")));
-    if (!expect.some((id) => have.has(id))) return shelf;
+    if (have.size && !expect.some((id) => have.has(id))) return shelf;
     let added = false;
     for (const controlId of expect) {
       if (have.has(controlId)) continue;
@@ -488,7 +488,7 @@ export function applyDeskScanShelves(prev, next, opts = {}) {
     opts?.partial === true
       ? unionDeskShelves(patchDeskShelfValues(prev, next), next)
       : unionDeskShelves(prev, next);
-  return pruneOrphanSerialShelves(padDeskGpioInputs(merged), opts?.serialKeys);
+  return completeDeskModuleChannels(pruneOrphanSerialShelves(padDeskGpioInputs(merged), opts?.serialKeys));
 }
 
 /** Живой опрос входов обновляет значения. Новых модулей из старого снимка не добавляет. */
