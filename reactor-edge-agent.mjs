@@ -35,7 +35,7 @@ import { handleDeskDaliHoldMqtt, startDeskDaliHoldLoop } from "./runtime-desk-po
 import { handleDeskFlRtMqtt, startDeskFlRtLoop } from "./runtime-desk-pour-flrt.mjs";
 import { handleDeskLedHoldMqtt, startDeskLedHoldLoop } from "./runtime-desk-pour-led-hold.mjs";
 import { handleDeskClimateMqtt, startDeskClimateLoop } from "./runtime-desk-pour-climate-loop.mjs";
-import { handleDeskOccupancyMqtt, isDeskOccupancySensorTopic, startDeskOccupancyLoop } from "./runtime-desk-pour-occupancy.mjs";
+import { deskOccupancyMqttEnabled, handleDeskOccupancyMqtt, isDeskOccupancySensorTopic, startDeskOccupancyLoop } from "./runtime-desk-pour-occupancy.mjs";
 import { handleDeskSceneMqtt, startDeskSceneLoop } from "./runtime-desk-pour-scene-loop.mjs";
 import { startDeskCronLoop } from "./runtime-desk-pour-cron-loop.mjs";
 import { handleDeskAudioMqtt, startDeskAudioLoop } from "./runtime-desk-pour-audio-loop.mjs";
@@ -52,7 +52,7 @@ import {
 } from "./wb-rules-journal-incidents.mjs";
 
 /** Одна строка в heartbeat и snapshot — иначе UI врёт версией. */
-const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-442";
+const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-443";
 
 /** Prefer `FLOS_*` (FL OS); fall back to legacy `REACTOR_*` for existing deployments. */
 function env(primary, legacy) {
@@ -1745,7 +1745,8 @@ function ingestMqttMirrorMessage(topic, buf, packet) {
       }
       const occTopic = "/devices/" + dev + "/controls/" + ctl;
       if (isDeskOccupancySensorTopic(occTopic)) {
-        if (!quiet && String(process.env.FLOS_MQTT_OCCUPANCY || "").trim() === "1") {
+        // FLOS_MQTT_OCCUPANCY default on; 0 = opt-out (1 ГБ)
+        if (deskOccupancyMqttEnabled()) {
           noteDeskHits("occupancy", handleDeskOccupancyMqtt(occTopic, payload));
         }
         return;

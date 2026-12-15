@@ -7,7 +7,7 @@ import { parseFlRtMap } from "./runtime-desk-pour-core.mjs";
 import { parseDeskDeviceKey } from "./runtime-desk-shelves.mjs";
 import { deskMarkingPath } from "./runtime-desk-marking.mjs";
 import { listDeskClimateBindings } from "./runtime-desk-pour-climate.mjs";
-import { listDeskOccupancyBindings } from "./runtime-desk-pour-occupancy.mjs";
+import { deskOccupancyMqttEnabled, listDeskOccupancyBindings } from "./runtime-desk-pour-occupancy.mjs";
 import { listDeskDaliHoldBindings } from "./runtime-desk-pour-dali-hold.mjs";
 import { listDeskLedHoldBindings } from "./runtime-desk-pour-led-hold.mjs";
 import { listDeskCurtainBindings, listDeskCurtainDriveBindings } from "./runtime-desk-pour-curtain.mjs";
@@ -96,7 +96,7 @@ export function listDeskMqttHotTopics(opts = {}) {
   // Один контроллер, WD14 EXT1_IN — иначе геркон в карточке не виден без WALL_KEYS.
   set.add("/devices/wb-gpio/controls/#");
   const sol = opts.solutions;
-  if (String(process.env.FLOS_MQTT_OCCUPANCY || "").trim() === "1") {
+  if (deskOccupancyMqttEnabled()) {
     for (const b of listDeskOccupancyBindings(sol)) add(set, b.sensor);
   }
   for (const b of listDeskClimateBindings(sol)) {

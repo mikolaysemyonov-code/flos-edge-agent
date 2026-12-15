@@ -12,6 +12,11 @@ export const DESK_OCCUPANCY_IDS = new Set([
   "light_reed_on",
 ]);
 
+/** Карточка геркона/движения должна работать без ручного .env. 0 — явный отказ (1 ГБ). */
+export function deskOccupancyMqttEnabled() {
+  return String(process.env.FLOS_MQTT_OCCUPANCY ?? "1").trim() !== "0";
+}
+
 const timers = new Map();
 const lastOn = new Map();
 let publishFn = null;

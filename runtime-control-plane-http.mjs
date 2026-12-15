@@ -24,6 +24,7 @@ import {
 } from "./runtime-desk-pour-stale.mjs";
 import { hideFormLogicOsGhostsNow } from "./runtime-desk-pour-mqtt.mjs";
 import { preserveDeskRules } from "./runtime-desk-pour-user.mjs";
+import { resetDeskOccupancyState } from "./runtime-desk-pour-occupancy.mjs";
 import { deskLinksXlsx } from "./runtime-desk-links-sheet.mjs";
 import { buildDeskKeysXlsx, buildDeskPassportXlsx } from "./runtime-desk-passport.mjs";
 import { applyMarksToShelves, readDeskDocument, replaceDeskDocument } from "./runtime-desk-marking.mjs";
@@ -841,6 +842,7 @@ export async function handleRuntimeDeskPour(req, res) {
         userText = "";
       }
     }
+    resetDeskOccupancyState();
     console.log(
       `[runtime-control-plane] desk-pour revision=${pkg.revisionId} acks=${result.ackCount} mqtt=${mqttHide.published} ghosts=${mqttHide.ghosts} disk=${disk.ok}`,
     );
