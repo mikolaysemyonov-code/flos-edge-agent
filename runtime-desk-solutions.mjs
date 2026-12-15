@@ -146,10 +146,13 @@ export const DESK_SOLUTION_CARDS = [
       { key: "offDelay", label: "Гасить через", unit: "сек · 0=сразу", def: 60 },
     ],
   }),
-  M("light_reed_on", "Свет", "Свет по двери", "Геркон/дверь открыта → свет; закрыта — гасит (или по таймеру).", {
+  M("light_reed_on", "Свет", "Свет по двери", "Геркон замкнулся (дверь) → свет; разомкнулся — гасит. Днём и ночью своя яркость (часы контроллера).", {
     loadKind: "light",
     fields: [
-      { key: "level", label: "Яркость", unit: "%", def: 100 },
+      { key: "level", label: "Днём", unit: "%", def: 100 },
+      { key: "nightLevel", label: "Ночью", unit: "%", def: 20 },
+      { key: "dayFrom", label: "День с", unit: "ч", def: 9 },
+      { key: "nightFrom", label: "Ночь с", unit: "ч", def: 21 },
       { key: "offDelay", label: "Гасить через", unit: "сек · 0=сразу", def: 0 },
     ],
   }),

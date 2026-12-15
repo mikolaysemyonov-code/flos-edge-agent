@@ -168,8 +168,9 @@
     function isDeskHvInput(id, deviceTopicKey) {
       const c = String(id || "").trim();
       if (/^EXT\d+_IN\d+$/i.test(c)) return true;
+      if (/^[A-D]\d+_IN$/i.test(c)) return true;
       const key = String(deviceTopicKey || "").toLowerCase();
-      return /gpio|wd14|mio/i.test(key) && /^IN\d+$/i.test(c);
+      return /gpio|wd14|mio/i.test(key) && (/^IN\d+$/i.test(c) || /_IN\d+$/i.test(c));
     }
     function isDeskDrive(id) {
       return /^(Curtain|Actuator) \d+ (Open|Close)$/i.test(String(id || "").trim());
@@ -3026,7 +3027,7 @@
       if (sheetIsReed(card)) {
         return preferRows(all, (r) =>
           /двер|геркон|reed|окн/i.test(r.label || "")
-          || /reed|contact|input/i.test(r.controlId || ""), true);
+          || isDeskHvInput(r.controlId, r.deviceTopicKey), true);
       }
       if (!sheetNeedSensor(card)) {
         // После скана клавиш — только подписанные входы; иначе «Выберите кнопку» путает.

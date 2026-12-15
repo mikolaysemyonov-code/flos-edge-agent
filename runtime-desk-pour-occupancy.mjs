@@ -57,13 +57,21 @@ export function listDeskOccupancyBindings(solutions) {
     const loads = (sol.targets || []).map(pathOf).filter(Boolean);
     if (!sensor || !loads.length) continue;
     const d = defaults(sid);
-    const level = Number(sol?.params?.level);
-    const off = Number(sol?.params?.offDelay);
+    const p = sol?.params || {};
+    const level = Number(p.level);
+    const nightLevel = Number(p.nightLevel);
+    const dayFrom = Number(p.dayFrom);
+    const nightFrom = Number(p.nightFrom);
+    const off = Number(p.offDelay);
     out.push({
       id: String(sol.id || ""),
+      sid,
       sensor,
       loads,
       level: Number.isFinite(level) ? Math.max(0, Math.min(100, level)) : d.level,
+      nightLevel: Number.isFinite(nightLevel) ? Math.max(0, Math.min(100, nightLevel)) : 20,
+      dayFrom: Number.isFinite(dayFrom) ? Math.max(0, Math.min(23, Math.floor(dayFrom))) : 9,
+      nightFrom: Number.isFinite(nightFrom) ? Math.max(0, Math.min(23, Math.floor(nightFrom))) : 21,
       offDelayMs: Math.max(0, Math.floor(Number.isFinite(off) ? off : d.offDelay)) * 1000,
     });
   }
@@ -83,6 +91,23 @@ export function isDeskOccupancySensorTopic(topic) {
 
 function apply(b, pct, pub) {
   for (const p of b.loads) publishLoadLevel(p, pct, pub);
+}
+
+function clampHour(n, d) {
+  const x = Number(n);
+  return Number.isFinite(x) ? Math.max(0, Math.min(23, Math.floor(x))) : d;
+}
+
+/** Ночь: с nightFrom до dayFrom (через полночь). 9…21 — день. */
+export function reedLevelAt(b, now = new Date()) {
+  const day = Number.isFinite(Number(b?.level)) ? Number(b.level) : 100;
+  if (String(b?.sid || "") !== "light_reed_on") return day;
+  const hh = now.getHours();
+  const dayFrom = clampHour(b.dayFrom, 9);
+  const nightFrom = clampHour(b.nightFrom, 21);
+  const night = hh >= nightFrom || hh < dayFrom;
+  const nightL = Number.isFinite(Number(b?.nightLevel)) ? Number(b.nightLevel) : 20;
+  return night ? nightL : day;
 }
 
 export function resetDeskOccupancyState() {
@@ -108,7 +133,7 @@ export function handleDeskOccupancyMqtt(topic, payload, publish, opts = {}) {
     if (prev) clearTimeout(prev);
     timers.delete(b.id);
     if (on) {
-      apply(b, b.level, pub);
+      apply(b, reedLevelAt(b, opts.now || new Date()), pub);
       hit.push("on:" + b.id);
     } else if (b.offDelayMs > 0) {
       timers.set(b.id, setTimeout(() => apply(b, 0, pub), b.offDelayMs));
