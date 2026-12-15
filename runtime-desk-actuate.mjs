@@ -72,7 +72,9 @@ export function deskActuateWrites(deviceTopicKey, controlId, desired, extra = {}
   const base = `/devices/${deviceTopicKey}/controls/${controlId}`;
   const writes = [];
   const level = { topic: `${base} Brightness`, payload: off ? "0" : pay.brightness || "100" };
-  const led = pay.kind === "led_switch" && /^Channel\s+\d+$/i.test(String(controlId || ""));
+  const led =
+    pay.kind === "led_switch" &&
+    (/^Channel\s+\d+$/i.test(String(controlId || "")) || /^(CCT|RGB)\d+$/i.test(String(controlId || "")));
   if (led) writes.push(level);
   writes.push({ topic: base, payload: off ? pay.off : pay.on });
   if (led) writes.push(level);

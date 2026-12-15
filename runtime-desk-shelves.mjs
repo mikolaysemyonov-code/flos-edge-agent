@@ -129,18 +129,23 @@ function slavedKByDrives(controlId, driveIds) {
   });
 }
 
-/** Силовой/входной канал. У реле — K и привод. У LED — Channel, не CCT/RGB. */
+function isLedRgbControl(controlId) {
+  return /^(CCT|RGB)\d+$/i.test(String(controlId ?? "").trim());
+}
+
+/** Силовой/входной канал. У реле — K и привод. У LED — Channel или лента CCT/RGB. */
 export function isDeskShelfChannelControl(controlId, deviceTopicKey) {
   const c = String(controlId ?? "").trim();
   if (!c) return false;
   if (isDaliChannelId(c)) return true;
   if (isDeskClimateSensorControl(c, deviceTopicKey)) return true;
-  if (/brightness|temperature|palette|error|voltage|current|power|frequency|energy|status|offline|dapc|bulk_send|wanted_level|go_to_scene|actual_level/i.test(c)) {
+  if (/brightness|palette|error|voltage|current|power|frequency|energy|status|offline|dapc|bulk_send|wanted_level|go_to_scene|actual_level/i.test(c)) {
     return false;
   }
+  if (/temperature/i.test(c) && !isLedRgbControl(c)) return false;
   const type = parseDeskDeviceKey(deviceTopicKey)?.type ?? "";
   if (isRelayFamily(type)) return /^K\d+$/i.test(c) || isDeskDriveControl(c);
-  if (isLedFamily(type)) return /^Channel \d+$/i.test(c);
+  if (isLedFamily(type)) return /^Channel \d+$/i.test(c) || isLedRgbControl(c);
   if (/^K\d+$/i.test(c) || isDeskDriveControl(c)) return true;
   if (/^Channel \d+$/i.test(c)) return true;
   if (/^(CCT|RGB)\d+$/i.test(c)) return true;
@@ -197,9 +202,24 @@ export function expectedDeskOutputIds(deviceTopicKey) {
 
 export function completeDeskModuleChannels(shelves) {
   return (Array.isArray(shelves) ? shelves : []).map((shelf) => {
+    let channels = Array.isArray(shelf.channels) ? shelf.channels.slice() : [];
+    const rgb = channels.some((ch) => isLedRgbControl(ch?.controlId));
+    if (rgb) {
+      channels = channels.filter((ch) => !/^Channel [12]$/i.test(String(ch?.controlId || "")));
+      const have = new Set(channels.map((ch) => String(ch?.controlId || "")));
+      let added = false;
+      for (const controlId of ["Channel 3", "Channel 4"]) {
+        if (have.has(controlId)) continue;
+        channels.push({ controlId, silent: true });
+        added = true;
+      }
+      if (!added && channels.length === (shelf.channels || []).length) {
+        return { ...shelf, channels, channelCount: channels.length };
+      }
+      return { ...shelf, channelCount: channels.length, channels };
+    }
     const expect = expectedDeskOutputIds(shelf?.deviceTopicKey);
     if (!expect.length) return shelf;
-    const channels = Array.isArray(shelf.channels) ? shelf.channels.slice() : [];
     const have = new Set(channels.map((ch) => String(ch?.controlId || "")));
     if (have.size && !expect.some((id) => have.has(id))) return shelf;
     let added = false;

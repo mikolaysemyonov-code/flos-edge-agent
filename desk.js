@@ -179,7 +179,7 @@
       return /^K\d+$/i.test(id) || isDeskDrive(id);
     }
     function isDeskLoad(id) {
-      return /^(Channel \d+|K\d+|player)$/i.test(id) || isDeskDrive(id) || /^bus_\d+_(?:g\d+|\d+)$/i.test(String(id || "").trim());
+      return /^(Channel \d+|K\d+|player|CCT\d+|RGB\d+)$/i.test(id) || isDeskDrive(id) || /^bus_\d+_(?:g\d+|\d+)$/i.test(String(id || "").trim());
     }
     function parseDaliCh(id) {
       const c = String(id || "").trim();
