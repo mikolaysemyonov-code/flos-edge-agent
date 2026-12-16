@@ -126,11 +126,11 @@ function cmdDimmer(cfg, fromBri, pub) {
     wantOn = true;
     writeVirt(cfg.vSw, "1", pub);
   }
-  if (wantOn && bri <= 0) {
+  if (wantOn && bri < 8) {
     if (/_group_\d+$/i.test(String(cfg.pDev || ""))) return;
     const phys = num(cache.get(ctl(cfg.pDev, cfg.pBri)), 0);
     const last = num(lastBri.get(cfg.vSw), 0);
-    bri = last > 15 ? last : phys > 15 ? phys : 40;
+    bri = last > 15 ? last : phys > 15 ? phys : 100;
     writeVirt(cfg.vBri, String(bri), pub);
   } else if (wantOn && bri > 0) lastBri.set(cfg.vSw, bri);
   const wantBr = wantOn ? bri : 0;
@@ -178,8 +178,17 @@ export function handleDeskFlRtMqtt(topic, payload, publish, opts = {}) {
   if (!parsed) return [];
   const body = String(payload ?? "").trim();
   const key = ctl(parsed.dev, parsed.name);
+  const first = !cache.has(key);
   cache.set(key, body);
   if (echo(key, body)) return [];
+  if (
+    first &&
+    parsed.dev === "form_logic_os" &&
+    !/_bri$|_temp$/i.test(parsed.name) &&
+    !isOn(body)
+  ) {
+    return [];
+  }
   const map = loadMap(opts);
   if (parsed.dev !== "form_logic_os" && !physDevs(map).has(parsed.dev)) return [];
   const hit = [];

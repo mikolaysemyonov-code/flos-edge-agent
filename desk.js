@@ -3305,6 +3305,20 @@
           inp.placeholder = "Ванная";
           const draftVal = draft && draft.params ? draft.params[f.key] : undefined;
           inp.value = draftVal != null ? String(draftVal) : String(f.def || "");
+        } else if (f.kind === "check") {
+          inp = document.createElement("input");
+          inp.type = "checkbox";
+          inp.className = "sheet-check";
+          const draftVal = draft && draft.params ? draft.params[f.key] : undefined;
+          inp.checked = draftVal === true || draftVal === 1 || String(draftVal) === "1";
+          lab.className = "fld check-lab";
+          const row = document.createElement("label");
+          row.className = "check-row";
+          inp.setAttribute("aria-label", lab.textContent);
+          paramInputs[f.key] = inp;
+          row.append(inp, lab);
+          paramBox.appendChild(row);
+          return;
         } else {
           inp = document.createElement("input");
           inp.type = "number";
@@ -3328,6 +3342,10 @@
           }
           if (f.kind === "text") {
             out[f.key] = String(paramInputs[f.key].value || "").trim().slice(0, 80);
+            return;
+          }
+          if (f.kind === "check") {
+            out[f.key] = paramInputs[f.key].checked ? 1 : 0;
             return;
           }
           const n = Number(paramInputs[f.key].value);
@@ -3504,6 +3522,7 @@
           return f.label + ": " + ((opt && opt.t) || v || f.def);
         }
         if (f.kind === "text") return v ? String(v) : "";
+        if (f.kind === "check") return v === 1 || v === true || v === "1" ? f.label : "";
         return f.label + " " + (Number.isFinite(Number(v)) ? Number(v) : f.def) + (f.unit || "");
       }).filter(Boolean).join(" · ");
     }

@@ -114,8 +114,9 @@ export const DESK_SOLUTION_CARDS = [
   M("custom_control_task", "Общее", "Иная задача", "Если нажали → записать значение на выбранные нагрузки.", {
     fields: [{ key: "val", label: "Значение на нагрузку", unit: "", def: 1 }],
   }),
-  M("light_all_off", "Свет", "Мастер выключатель", "Долгое нажатие → жёсткий OFF на выбранных линиях (не toggle).", {
+  M("light_all_off", "Свет", "Мастер выключатель", "Долгое → OFF выбранных линий. Галка: двойное нажатие вернёт как было.", {
     loadKind: "light",
+    fields: [{ key: "restoreDouble", kind: "check", label: "Двойное нажатие — вернуть как было", def: 0 }],
   }),
   M("master_power_off_restore", "Свет", "Мастер OFF + восстановление", "Короткое: снимок уровней и OFF. Ещё раз — вернуть как было.", {
     loadKind: "light",
@@ -792,6 +793,10 @@ export function upsertDeskSolution(input) {
     }
     if (f.kind === "text") {
       params[f.key] = String(raw ?? f.def ?? "").trim().slice(0, 80);
+      continue;
+    }
+    if (f.kind === "check") {
+      params[f.key] = raw === true || raw === 1 || raw === "1" || raw === "on" ? 1 : 0;
       continue;
     }
     const n = Number(raw);
