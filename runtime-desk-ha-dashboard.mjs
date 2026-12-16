@@ -21,3 +21,7 @@ export function deskHaDashboardYaml() {
 export function deskHaCottageDashboardYaml() {
   return fs.readFileSync(path.join(DIR, "desk-ha-dashboard-cottage.yaml"), "utf8");
 }
+
+export function deskHaAudioDashboardYaml() {
+  return fs.readFileSync(path.join(DIR, "desk-ha-dashboard-audio.yaml"), "utf8");
+}

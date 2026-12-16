@@ -29,7 +29,7 @@ import { setRuntimeClockSetter, setRuntimeMqttScanHandler, setRuntimeRootSetter 
 import { bindDeskHaMirror, onDeskHaBusTraffic, onDeskHaCoverCommand, onDeskHaDaliCommand, onDeskHaDiscovery, republishNamedDaliHa, resumeDeskHaBridgeFromDisk } from "./runtime-desk-ha-bridge.mjs";
 import { repairDeskUserBootSkip } from "./runtime-desk-pour-user.mjs";
 import { prepareCoreWithStaleHide } from "./runtime-desk-pour-stale.mjs";
-import { startDeskAstroLoop } from "./runtime-desk-pour-astro.mjs";
+import { deskAstroHealth, startDeskAstroLoop } from "./runtime-desk-pour-astro.mjs";
 import { handleDeskCurtainMqtt, startDeskCurtainLoop } from "./runtime-desk-pour-curtain.mjs";
 import { handleDeskDaliHoldMqtt, startDeskDaliHoldLoop } from "./runtime-desk-pour-dali-hold.mjs";
 import { handleDeskFlRtMqtt, startDeskFlRtLoop } from "./runtime-desk-pour-flrt.mjs";
@@ -52,7 +52,7 @@ import {
 } from "./wb-rules-journal-incidents.mjs";
 
 /** Одна строка в heartbeat и snapshot — иначе UI врёт версией. */
-const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-448";
+const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-450";
 
 /** Prefer `FLOS_*` (FL OS); fall back to legacy `REACTOR_*` for existing deployments. */
 function env(primary, legacy) {
@@ -3643,6 +3643,7 @@ async function main() {
     mqttMirror: mqttMirrorHealth(),
     busIncidents: busIncidentsForDesk(),
     deskHits: deskHits.slice(0, 12),
+    astro: deskAstroHealth(),
   }));
   setRuntimeMqttScanHandler(async (body) => {
     // instant / allowUnsettledMirror — снимок зеркала без ожидания settle (live desk).
@@ -3735,9 +3736,9 @@ async function main() {
   startDeskClimateLoop(deskMqttPublish);
   startDeskOccupancyLoop(deskMqttPublish);
   startDeskCronLoop(deskMqttPublish);
+  startDeskAstroLoop(deskMqttPublish, { quietMs: MQTT_MIRROR_BOOT_QUIET_MS });
   setTimeout(() => {
     mqttMirrorState.acceptIngest = true;
-    startDeskAstroLoop(deskMqttPublish);
     try {
       republishNamedDaliHa();
     } catch {

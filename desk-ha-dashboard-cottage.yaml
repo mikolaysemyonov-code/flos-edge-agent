@@ -215,6 +215,48 @@ views:
                         - light.wb_led_no4_channel_3
                         - light.wb_led_no145_channel_1
                         - light.wb_led_no169_channel_1
+          - type: markdown
+            content: "### Ворота"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: button
+                name: Въезд открыть
+                icon: mdi:gate-arrow-up
+                icon_height: 28px
+                tap_action:
+                  action: call-service
+                  service: mqtt.publish
+                  data:
+                    topic: /devices/wb-mr6cu_96/controls/K6/on
+                    payload: "1"
+              - type: button
+                name: Въезд закрыть
+                icon: mdi:gate-arrow-down
+                icon_height: 28px
+                tap_action:
+                  action: call-service
+                  service: mqtt.publish
+                  data:
+                    topic: /devices/wb-mr6cu_96/controls/K6/on
+                    payload: "1"
+              - type: button
+                name: Гараж открыть
+                icon: mdi:garage-open
+                icon_height: 28px
+                tap_action:
+                  action: call-service
+                  service: script.garage_gate_open
+              - type: button
+                name: Гараж закрыть
+                icon: mdi:garage
+                icon_height: 28px
+                tap_action:
+                  action: call-service
+                  service: switch.turn_on
+                  target:
+                    entity_id: switch.wb_mr6cu_no150_k6
   - title: 1 этаж
     path: floor1
     icon: mdi:numeric-1-box
@@ -661,6 +703,14 @@ views:
                 entity: switch.wb_mr6cu_no71_wb_mr6cu_no71_k5
                 name: Армстронг
                 icon: mdi:lightbulb
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: switch.wb_mr6cu_no95_wb_mr6cu_no95_k1
+                name: Бра гараж
+                icon: mdi:wall-sconce
                 vertical: true
                 hide_state: true
                 tap_action:
@@ -3047,6 +3097,36 @@ views:
                 entity: cover.wb_mr6c_no54_curtain_1
                 name: Привод штор
                 icon: mdi:curtains
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+          - type: markdown
+            content: "### МР 7"
+          - type: grid
+            columns: 6
+            square: true
+            cards:
+              - type: tile
+                entity: cover.wb_mr6cu_no7_curtain_1
+                name: Комната озеро
+                icon: mdi:curtains
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: cover.wb_mr6cu_no7_curtain_3
+                name: Гараж
+                icon: mdi:curtains
+                vertical: true
+                hide_state: true
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: cover.wb_mr6cu_no7_curtain_2
+                name: Ролеты
+                icon: mdi:roller-shade
                 vertical: true
                 hide_state: true
                 tap_action:
