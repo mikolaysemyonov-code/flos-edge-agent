@@ -34,7 +34,7 @@ import { handleDeskCurtainMqtt, startDeskCurtainLoop } from "./runtime-desk-pour
 import { handleDeskDaliHoldMqtt, startDeskDaliHoldLoop } from "./runtime-desk-pour-dali-hold.mjs";
 import { handleDeskFlRtMqtt, startDeskFlRtLoop } from "./runtime-desk-pour-flrt.mjs";
 import { handleDeskLedHoldMqtt, startDeskLedHoldLoop } from "./runtime-desk-pour-led-hold.mjs";
-import { handleDeskClimateMqtt, startDeskClimateLoop } from "./runtime-desk-pour-climate-loop.mjs";
+import { handleDeskClimateMqtt, isDeskClimateMqttControl, startDeskClimateLoop } from "./runtime-desk-pour-climate-loop.mjs";
 import { deskOccupancyMqttEnabled, handleDeskOccupancyMqtt, isDeskOccupancySensorTopic, startDeskOccupancyLoop } from "./runtime-desk-pour-occupancy.mjs";
 import { handleDeskSceneMqtt, startDeskSceneLoop } from "./runtime-desk-pour-scene-loop.mjs";
 import { startDeskCronLoop } from "./runtime-desk-pour-cron-loop.mjs";
@@ -52,7 +52,7 @@ import {
 } from "./wb-rules-journal-incidents.mjs";
 
 /** Одна строка в heartbeat и snapshot — иначе UI врёт версией. */
-const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-450";
+const EDGE_AGENT_VERSION = "edge-pilot-v2.lan-desk-451";
 
 /** Prefer `FLOS_*` (FL OS); fall back to legacy `REACTOR_*` for existing deployments. */
 function env(primary, legacy) {
@@ -1744,13 +1744,14 @@ function ingestMqttMirrorMessage(topic, buf, packet) {
         onDeskHaBusTraffic(normalized, buf);
       }
       const occTopic = "/devices/" + dev + "/controls/" + ctl;
-      if (isDeskOccupancySensorTopic(occTopic) || /Input|IN\d|^EXT/i.test(ctl)) {
+      const press = isDeskPressControl(ctl);
+      if (isDeskOccupancySensorTopic(occTopic) || press) {
         // FLOS_MQTT_OCCUPANCY default on; 0 = opt-out (1 ГБ)
         if (deskOccupancyMqttEnabled()) {
           noteDeskHits("occupancy", handleDeskOccupancyMqtt(occTopic, payload));
         }
       }
-      if (!isDeskOccupancySensorTopic(occTopic) && /Input|IN\d|^EXT/i.test(ctl)) {
+      if (!isDeskOccupancySensorTopic(occTopic) && press) {
         handleDeskDaliHoldMqtt(normalized, payload);
         handleDeskLedHoldMqtt(normalized, payload);
         noteDeskHits("scene", handleDeskSceneMqtt(normalized, payload));
@@ -1759,7 +1760,7 @@ function ingestMqttMirrorMessage(topic, buf, packet) {
         noteDeskHits("curtain", handleDeskCurtainMqtt(normalized, payload));
       } else if (!isDeskOccupancySensorTopic(occTopic)) {
         handleDeskFlRtMqtt(normalized, payload);
-        if (/Temperature|Humidity|CO2|VOC|Illuminance|Current Temperature/i.test(ctl)) {
+        if (isDeskClimateMqttControl(ctl)) {
           noteDeskHits("climate", handleDeskClimateMqtt(normalized, payload));
         }
         if (!quiet) {

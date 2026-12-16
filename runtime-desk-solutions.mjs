@@ -764,9 +764,13 @@ export function upsertDeskSolution(input) {
     if (!aux) return { ok: false, error: "need_aux" };
   }
   const rawTargets = Array.isArray(input?.targets) ? input.targets : input?.target ? [input.target] : [];
-  const targets = rawTargets.map((t) => contactOf(t, { withLevel: Boolean(card.perLoadLevel) })).filter(Boolean);
-  if (!targets.length) return { ok: false, error: "need_target" };
-  if (targets.some((t) => !isPourLoad(t.controlId))) return { ok: false, error: "need_load" };
+  const targets = rawTargets
+    .map((t) => contactOf(t, { withLevel: Boolean(card.perLoadLevel) }))
+    .filter(Boolean)
+    .filter((t) => isPourLoad(t.controlId));
+  if (!targets.length) {
+    return { ok: false, error: rawTargets.length ? "need_load" : "need_target" };
+  }
   const doc = readDeskDocument();
   const id =
     String(input?.id ?? "").trim() ||

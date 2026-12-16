@@ -2510,12 +2510,12 @@
         const match = (r) => !q || String(r.label || "").toLowerCase().includes(q)
           || String(r.controlId || "").toLowerCase().includes(q)
           || String(r.deviceTopicKey || "").toLowerCase().includes(q);
-        if (multi && rows.length && rows.length <= 48) {
+        if (multi && rows.length) {
           const allBtn = document.createElement("button");
           allBtn.type = "button";
           allBtn.className = "tag-dd-row tag-dd-all";
-          const allOn = rows.length && rows.every((r) => selected.has(contactKey(r.deviceTopicKey, r.controlId)));
-          allBtn.textContent = allOn ? "✓ Снять всё" : "Выбрать всё";
+          const allOn = rows.every((r) => selected.has(contactKey(r.deviceTopicKey, r.controlId)));
+          allBtn.textContent = allOn ? "✓ Снять всё" : "Выбрать все модули";
           allBtn.addEventListener("click", () => {
             if (allOn) selected.clear();
             else rows.forEach((r) => {
@@ -2581,18 +2581,47 @@
           empty.textContent = "Ничего не найдено";
           list.appendChild(empty);
         }
+        const done = document.createElement("button");
+        done.type = "button";
+        done.className = "tag-dd-row tag-dd-done";
+        done.textContent = selected.size ? "Готово · " + selected.size : "Готово";
+        done.addEventListener("click", closePanel);
+        list.appendChild(done);
+        placePanel();
+      }
+      function placePanel() {
+        if (panel.hidden) return;
+        const r = field.getBoundingClientRect();
+        panel.style.position = "fixed";
+        panel.style.zIndex = "40";
+        panel.style.left = Math.max(8, r.left) + "px";
+        panel.style.width = Math.max(200, r.width) + "px";
+        panel.style.right = "auto";
+        const below = window.innerHeight - r.bottom - 12;
+        const above = r.top - 12;
+        const maxH = Math.min(340, Math.max(130, below >= above ? below : above));
+        panel.style.maxHeight = maxH + "px";
+        if (below >= 130 || below >= above) {
+          panel.style.top = r.bottom + 6 + "px";
+          panel.style.bottom = "auto";
+        } else {
+          panel.style.top = "auto";
+          panel.style.bottom = window.innerHeight - r.top + 6 + "px";
+        }
       }
       function openPanel() {
         if (!rows.length) return;
         panel.hidden = false;
         root.classList.add("open");
         paintList();
+        placePanel();
         search.focus();
       }
       function closePanel() {
         panel.hidden = true;
         root.classList.remove("open");
         search.value = "";
+        paintChips();
       }
       function setRows(next, hint, empty) {
         rows = Array.isArray(next) ? next : [];
@@ -2628,16 +2657,30 @@
       field.addEventListener("click", (e) => {
         if (e.target === addBtn || e.target.closest(".tag-chip")) return;
         if (panel.hidden) openPanel();
+        else closePanel();
       });
-      search.addEventListener("input", paintList);
+      search.addEventListener("input", () => {
+        paintList();
+        placePanel();
+      });
       search.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") closePanel();
+        if (e.key === "Escape") {
+          e.stopPropagation();
+          closePanel();
+        }
       });
       const onDoc = (e) => {
         if (!root.contains(e.target)) closePanel();
       };
+      const onPlace = () => placePanel();
       document.addEventListener("click", onDoc);
-      root._tagPickDispose = () => document.removeEventListener("click", onDoc);
+      window.addEventListener("resize", onPlace);
+      window.addEventListener("scroll", onPlace, true);
+      root._tagPickDispose = () => {
+        document.removeEventListener("click", onDoc);
+        window.removeEventListener("resize", onPlace);
+        window.removeEventListener("scroll", onPlace, true);
+      };
       paintChips();
       return {
         node: root,
@@ -3974,10 +4017,12 @@
         return dim.length ? dim : all.filter(isLikelyDimmerLoad);
       }
       if ((card.loadKind || "") === "light" || card.cat === "Свет" || card.cat === "Сцены") {
-        return all.filter((r) => /^(?:Channel|CCT|RGB)\s*\d+$/i.test(r.controlId)
-          || /^(?:CCT|RGB)\d+$/i.test(r.controlId)
-          || /^K\d+$/i.test(r.controlId)
-          || isLightLoad(r));
+        return all.filter(
+          (r) =>
+            /^Channel \d+$/i.test(r.controlId) ||
+            /^K\d+$/i.test(r.controlId) ||
+            /^bus_\d+_(?:g\d+|\d+)$/i.test(r.controlId),
+        );
       }
       if (card.cat === "Шторы") {
         const hit = all.filter(isCurtainLoad);
@@ -8174,9 +8219,19 @@
         }
       };
     }
-    $("cardMask").addEventListener("click", closeCardSheet);
+    $("cardMask").addEventListener("click", () => {
+      if (document.querySelector(".tag-pick.open")) return;
+      closeCardSheet();
+    });
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
+      const openPick = document.querySelector(".tag-pick.open");
+      if (openPick) {
+        const done = openPick.querySelector(".tag-dd-done");
+        if (done) done.click();
+        else openPick.classList.remove("open");
+        return;
+      }
       const settings = $("settingsSheet");
       if (settings && !settings.hidden) {
         settings.hidden = true;

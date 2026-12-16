@@ -150,6 +150,15 @@ export function resetDeskClimateState() {
   motionUntil.clear();
 }
 
+/** 1-Wire M1W2 «External Sensor N» — не MSW Temperature; иначе контур скипает и не пишет реле. */
+export function isDeskClimateMqttControl(controlId) {
+  const c = String(controlId || "");
+  return (
+    /Temperature|Humidity|CO2|VOC|Illuminance|External Sensor|^Sensor \d|^th_sol_/i.test(c) ||
+    /^28-/.test(c)
+  );
+}
+
 export function handleDeskClimateMqtt(topic, payload, publish, opts = {}) {
   const key = String(topic || "").replace(/\/on$/, "");
   const body = String(payload ?? "").trim();

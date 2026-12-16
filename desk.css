@@ -1219,6 +1219,12 @@
     .tag-dd-row:hover { background: rgb(var(--sky) / .1); }
     .tag-dd-row.on { color: rgb(186 230 253); background: rgb(var(--sky) / .12); }
     .tag-dd-all { font-weight: 650; color: rgb(186 230 253); border-bottom: 1px solid rgb(255 255 255 / .06); }
+    .tag-dd-done {
+      font-weight: 650;
+      color: rgb(186 230 253);
+      border-top: 1px solid rgb(255 255 255 / .06);
+      margin-top: .15rem;
+    }
     .tag-dd-roomh {
       font-size: .72rem !important; font-weight: 700 !important;
       letter-spacing: .04em; text-transform: uppercase;
