@@ -2587,34 +2587,12 @@
         done.textContent = selected.size ? "Готово · " + selected.size : "Готово";
         done.addEventListener("click", closePanel);
         list.appendChild(done);
-        placePanel();
-      }
-      function placePanel() {
-        if (panel.hidden) return;
-        const r = field.getBoundingClientRect();
-        panel.style.position = "fixed";
-        panel.style.zIndex = "40";
-        panel.style.left = Math.max(8, r.left) + "px";
-        panel.style.width = Math.max(200, r.width) + "px";
-        panel.style.right = "auto";
-        const below = window.innerHeight - r.bottom - 12;
-        const above = r.top - 12;
-        const maxH = Math.min(340, Math.max(130, below >= above ? below : above));
-        panel.style.maxHeight = maxH + "px";
-        if (below >= 130 || below >= above) {
-          panel.style.top = r.bottom + 6 + "px";
-          panel.style.bottom = "auto";
-        } else {
-          panel.style.top = "auto";
-          panel.style.bottom = window.innerHeight - r.top + 6 + "px";
-        }
       }
       function openPanel() {
         if (!rows.length) return;
         panel.hidden = false;
         root.classList.add("open");
         paintList();
-        placePanel();
         search.focus();
       }
       function closePanel() {
@@ -2659,10 +2637,7 @@
         if (panel.hidden) openPanel();
         else closePanel();
       });
-      search.addEventListener("input", () => {
-        paintList();
-        placePanel();
-      });
+      search.addEventListener("input", paintList);
       search.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
           e.stopPropagation();
@@ -2672,15 +2647,8 @@
       const onDoc = (e) => {
         if (!root.contains(e.target)) closePanel();
       };
-      const onPlace = () => placePanel();
       document.addEventListener("click", onDoc);
-      window.addEventListener("resize", onPlace);
-      window.addEventListener("scroll", onPlace, true);
-      root._tagPickDispose = () => {
-        document.removeEventListener("click", onDoc);
-        window.removeEventListener("resize", onPlace);
-        window.removeEventListener("scroll", onPlace, true);
-      };
+      root._tagPickDispose = () => document.removeEventListener("click", onDoc);
       paintChips();
       return {
         node: root,

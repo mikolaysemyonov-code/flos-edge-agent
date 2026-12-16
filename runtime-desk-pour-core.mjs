@@ -85,11 +85,14 @@ function ensureSwitchForceDefault(src) {
   const m = re.exec(String(src || ""));
   if (!m) return { content: src, changed: false };
   const body = m[1].replace(
-    /^(\s*["'][^"']+["']\s*:\s*\{[^}\n]*type:\s*"switch"[^}\n]*?)(\},?)\s*$/gm,
-    (all, inner, end) => (/forceDefault/.test(inner) ? all : inner.replace(/,?\s*$/, "") + ", forceDefault: true " + end),
+    /^(\s*["'][^"']+["']\s*:\s*\{[^}\n]*type:\s*"switch"[^}\n]*forceDefault:\s*)true/gm,
+    "$1false",
   );
   if (body === m[1]) return { content: src, changed: false };
-  return { content: String(src).slice(0, m.index) + m[0].replace(m[1], body) + String(src).slice(m.index + m[0].length), changed: true };
+  return {
+    content: String(src).slice(0, m.index) + m[0].replace(m[1], body) + String(src).slice(m.index + m[0].length),
+    changed: true,
+  };
 }
 
 function patchCellTitle(src, id, title) {
@@ -122,7 +125,7 @@ function emitLoad(deviceTopicKey, controlId, name, extra = {}) {
     const briId = id + "_bri";
     const mqtt = deskPhysPath(dev, controlId).split("/")[0];
     cellLines.push(
-      `    ${esc(id)}: { type: "switch", title: ${esc(name)}, value: false, forceDefault: true },`,
+      `    ${esc(id)}: { type: "switch", title: ${esc(name)}, value: false, forceDefault: false },`,
       `    ${esc(briId)}: { type: "range", title: ${esc(name + " · яркость")}, value: 100, max: 100, min: 0 },`,
     );
     const row = { kind: "dimmer", vSw: id, vBri: briId, pDev: mqtt, pSw: "wanted_level", pBri: "wanted_level" };
@@ -140,7 +143,7 @@ function emitLoad(deviceTopicKey, controlId, name, extra = {}) {
   if (isLedChannel(controlId)) {
     const briId = id + "_bri";
     cellLines.push(
-      `    ${esc(id)}: { type: "switch", title: ${esc(name)}, value: false, forceDefault: true },`,
+      `    ${esc(id)}: { type: "switch", title: ${esc(name)}, value: false, forceDefault: false },`,
       `    ${esc(briId)}: { type: "range", title: ${esc(name + " · яркость")}, value: 100, max: 100, min: 0 },`,
     );
     return {
@@ -149,7 +152,7 @@ function emitLoad(deviceTopicKey, controlId, name, extra = {}) {
       row: { kind: "dimmer", vSw: id, vBri: briId, pDev: dev, pSw: sw, pBri: sw + " Brightness" },
     };
   }
-  cellLines.push(`    ${esc(id)}: { type: "switch", title: ${esc(name)}, value: false, forceDefault: true },`);
+  cellLines.push(`    ${esc(id)}: { type: "switch", title: ${esc(name)}, value: false, forceDefault: false },`);
   return { id, cellLines, row: { kind: "relay", vSw: id, pDev: dev, pSw: sw } };
 }
 
